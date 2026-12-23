@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08080d">
+  <meta name="color-scheme" content="dark">
+  <title>Internet Speed Test — Download, Upload, Ping &amp; Jitter | Toolz</title>
+  <meta name="description" content="Test your internet download speed, upload speed, latency and jitter with a simple browser-based speed test on Toolz.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://toolz.run.place/internet-speed-test.html">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#08080d;--surface:#101017;--surface2:#15151d;--line:#302838;--line2:#403348;--text:#fff;--muted:#938a9b;--orange:#f59e0b;--purple:#a855f7;--green:#34d399;--radius:16px}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-width:320px;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.55}
+    body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,#a855f715,transparent 34%),radial-gradient(ellipse at 88% 12%,#f59e0b12,transparent 32%)}
+    a{color:inherit;text-decoration:none}
+    .topbar{height:66px;position:sticky;top:0;z-index:5;background:#09090eeb;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+    .top-inner{max-width:1120px;height:100%;margin:auto;padding:0 22px;display:flex;align-items:center;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:950;letter-spacing:-.7px}
+    .brand-mark{width:33px;height:33px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,var(--orange),#ffd36e);color:#17120a}
+    .brand b{color:var(--orange)}
+    .crumb{margin-left:14px;color:#83798b;font-size:11px}
+    .back{margin-left:auto;padding:9px 12px;border:1px solid var(--line2);border-radius:9px;color:#d6cbdc;font-size:11px;font-weight:750}
+    .back:hover{border-color:var(--orange);color:#fff}
+    main{max-width:940px;margin:auto;padding:54px 22px 70px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #46334f;border-radius:999px;background:#17111d;color:#c9a8e5;font-size:9px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase}
+    .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px #f59e0b99}
+    h1{margin:17px 0 9px;font-size:clamp(32px,6vw,48px);line-height:1.08;letter-spacing:-2px}
+    .intro{max-width:650px;margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+    .test-panel{margin-top:29px;padding:25px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#17131c,#101017 58%);box-shadow:0 20px 65px #0005}
+    .panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .panel-top strong{font-size:12px}
+    .status{display:inline-flex;align-items:center;gap:7px;color:#a79cad;font-size:10px}
+    .status-dot{width:7px;height:7px;border-radius:50%;background:#746b7d}
+    .status.running .status-dot{background:var(--orange);box-shadow:0 0 10px #f59e0b;animation:pulse 1s infinite}
+    .status.done .status-dot{background:var(--green)}
+    @keyframes pulse{50%{opacity:.35}}
+    .gauge-wrap{display:grid;place-items:center;padding:26px 0 21px}
+    .gauge{width:210px;height:210px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 225deg,#f59e0b 0deg,#a855f7 180deg,#2a2430 180deg 270deg,transparent 270deg);position:relative}
+    .gauge:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#111017;border:1px solid #39303f}
+    .gauge-content{position:relative;text-align:center}
+    .gauge-number{font-size:43px;font-weight:900;letter-spacing:-2px;line-height:1.1;font-variant-numeric:tabular-nums}
+    .gauge-unit{margin-top:5px;color:#a69baa;font-size:10px;font-weight:750;letter-spacing:1px;text-transform:uppercase}
+    .gauge-label{margin-top:8px;color:#e8ddeb;font-size:11px;font-weight:800}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .metric{padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:#0d0c12;text-align:center}
+    .metric-icon{font-size:17px}
+    .metric-label{margin-top:5px;color:#958a9c;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.7px}
+    .metric-value{margin-top:5px;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+    .metric-unit{color:#807587;font-size:9px}
+    .actions{display:flex;justify-content:center;gap:10px;margin-top:21px}
+    button{font:inherit;cursor:pointer}
+    .start{min-width:175px;padding:13px 20px;border:0;border-radius:10px;background:linear-gradient(100deg,#fbbf24,var(--orange));color:#17120a;font-size:12px;font-weight:950;box-shadow:0 8px 24px #f59e0b25}
+    .start:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .start:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .cancel{padding:12px 16px;border:1px solid var(--line2);border-radius:10px;background:#17131c;color:#c9bfce;font-size:11px;font-weight:800}
+    .progress{height:5px;margin-top:18px;overflow:hidden;border-radius:99px;background:#292331}
+    .progress span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--orange),var(--purple));transition:width .2s}
+    .step{min-height:20px;margin-top:10px;color:#968b9d;text-align:center;font-size:10px}
+    .notice{margin-top:15px;padding:12px 14px;border:1px solid #49351f;border-radius:10px;background:#f59e0b0b;color:#c5b5a0;font-size:10px;line-height:1.7}
+    .notice strong{color:#f4c16a}
+    .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:25px}
+    .info{padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+    .info-icon{font-size:19px}
+    .info h2{margin:8px 0 5px;font-size:12px}
+    .info p{margin:0;color:#918698;font-size:10px;line-height:1.7}
+    .fineprint{margin:22px 0 0;color:#746a7d;font-size:9px;line-height:1.8;text-align:center}
+    footer{padding:20px;border-top:1px solid var(--line);color:#746a7d;text-align:center;font-size:9px}
+    footer a{color:#c4a06a}
+    :focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+    @media(max-width:650px){main{padding:39px 14px 55px}.test-panel{padding:17px 13px}.gauge{width:185px;height:185px}.gauge-number{font-size:38px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.info-grid{grid-template-columns:1fr}.crumb{display:none}.back{font-size:10px;padding:8px 9px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="/"><span class="brand-mark">T</span><span>toolz<b>.run.place</b></span></a>
+    <span class="crumb">/ Network tools / Speed test</span>
+    <a class="back" href="/">← All tools</a>
+  </div></header>
+  <main>
+    <div class="eyebrow"><i></i> NETWORK PERFORMANCE</div>
+    <h1>Internet Speed Test</h1>
+    <p class="intro">Check your connection's download speed, upload speed, ping and jitter with a quick browser-based test. For a more useful result, pause large downloads and keep other devices' network activity low while testing.</p>
+
+    <section class="test-panel" aria-label="Internet speed test">
+      <div class="panel-top">
+        <strong>Connection performance</strong>
+        <span class="status" id="status" role="status"><i class="status-dot"></i><span id="statusText">Ready to test</span></span>
+      </div>
+      <div class="gauge-wrap">
+        <div class="gauge" aria-live="polite">
+          <div class="gauge-content">
+            <div class="gauge-number" id="mainValue">--</div>
+            <div class="gauge-unit" id="mainUnit">Mbps</div>
+            <div class="gauge-label" id="mainLabel">Your speed</div>
+          </div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-icon">⬇️</div><div class="metric-label">Download</div><div class="metric-value" id="downloadValue">--</div><div class="metric-unit">Mbps</div></div>
+        <div class="metric"><div class="metric-icon">⬆️</div><div class="metric-label">Upload</div><div class="metric-value" id="uploadValue">--</div><div class="metric-unit">Mbps</div></div>
+        <div class="metric"><div class="metric-icon">◉</div><div class="metric-label">Ping</div><div class="metric-value" id="pingValue">--</div><div class="metric-unit">ms</div></div>
+        <div class="metric"><div class="metric-icon">〰️</div><div class="metric-label">Jitter</div><div class="metric-value" id="jitterValue">--</div><div class="metric-unit">ms</div></div>
+      </div>
+      <div class="actions">
+        <button class="start" id="startBtn" type="button">▶ Start speed test</button>
+        <button class="cancel" id="cancelBtn" type="button" hidden>Cancel</button>
+      </div>
+      <div class="progress" aria-label="Test progress"><span id="progressBar"></span></div>
+      <div class="step" id="stepText" aria-live="polite">Press start when you're ready. The test transfers approximately 6.5 MB.</div>
+      <div class="notice"><strong>Data usage:</strong> One complete test transfers approximately 6.5 MB in total. The test uses Cloudflare's public speed-test service. Actual results can vary with Wi-Fi/mobile signal, network congestion, device performance and server distance.</div>
+    </section>
+
+    <section class="info-grid" aria-label="What the results mean">
+      <article class="info"><div class="info-icon">⬇️</div><h2>Download speed</h2><p>How quickly your connection receives data. This affects downloads, video streaming and loading larger files.</p></article>
+      <article class="info"><div class="info-icon">⬆️</div><h2>Upload speed</h2><p>How quickly your connection sends data. This matters for sharing files, sending media and video calls.</p></article>
+      <article class="info"><div class="info-icon">◉</div><h2>Ping &amp; jitter</h2><p>Ping estimates response delay. Jitter describes how much that delay changes between repeated checks.</p></article>
+    </section>
+    <p class="fineprint">Results are estimates, not a guarantee of the speed provided by your internet service provider. Toolz does not ask for your name, phone number or account details. Network requests are made directly by your browser to the test service.</p>
+  </main>
+  <footer>Part of <a href="/">Toolz</a> · Free online tools · Made in Sri Lanka 🇱🇰</footer>
+
+  <script>
+  (() => {
+    "use strict";
+    const endpoint = "https://speed.cloudflare.com";
+    const $ = id => document.getElementById(id);
+    const startBtn = $("startBtn");
+    const cancelBtn = $("cancelBtn");
+    const status = $("status");
+    const statusText = $("statusText");
+    const stepText = $("stepText");
+    const progressBar = $("progressBar");
+    let controller = null;
+    let runToken = 0;
+
+    const setProgress = (value, message) => {
+      progressBar.style.width = Math.max(0, Math.min(100, value)) + "%";
+      if (message) stepText.textContent = message;
+    };
+    const setStatus = (kind, message) => {
+      status.className = "status" + (kind ? " " + kind : "");
+      statusText.textContent = message;
+    };
+    const showMain = (value, label, unit = "Mbps") => {
+      $("mainValue").textContent = value;
+      $("mainLabel").textContent = label;
+      $("mainUnit").textContent = unit;
+    };
+    const format = value => Number.isFinite(value) ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : "--";
+    const checkRun = token => {
+      if (token !== runToken || !controller || controller.signal.aborted) throw new DOMException("Test cancelled", "AbortError");
+    };
+    async function timedFetch(url, options, token) {
+      checkRun(token);
+      const started = performance.now();
+      const response = await fetch(url, { ...options, signal: controller.signal, cache: "no-store", mode: "cors" });
+      if (!response.ok) throw new Error("The speed-test service returned HTTP " + response.status + ".");
+      const data = await response.arrayBuffer();
+      return { elapsed: Math.max(1, performance.now() - started), bytes: data.byteLength };
+    }
+    async function ping(token, count) {
+      const samples = [];
+      for (let i = 0; i < count; i++) {
+        checkRun(token);
+        const result = await timedFetch(endpoint + "/__down?bytes=0&nocache=" + Date.now() + "-" + i, {}, token);
+        samples.push(result.elapsed);
+        setProgress(5 + (i + 1) / count * 15, "Measuring latency · sample " + (i + 1) + " of " + count);
+      }
+      const sorted = [...samples].sort((a,b) => a-b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      const differences = samples.slice(1).map((v,i) => Math.abs(v - samples[i]));
+      const jitter = differences.reduce((a,b) => a+b, 0) / Math.max(1, differences.length);
+      return { ping: median, jitter };
+    }
+    async function download(bytes, token, label, progressStart, progressEnd) {
+      const result = await timedFetch(endpoint + "/__down?bytes=" + bytes + "&nocache=" + Date.now(), {}, token);
+      const speed = (result.bytes * 8) / (result.elapsed / 1000) / 1000000;
+      setProgress(progressEnd, label + " complete");
+      return speed;
+    }
+    function randomPayload(size) {
+      const data = new Uint8Array(size);
+      for (let offset = 0; offset < size; offset += 65536) {
+        crypto.getRandomValues(data.subarray(offset, Math.min(offset + 65536, size)));
+      }
+      return new Blob([data], { type: "application/octet-stream" });
+    }
+    async function upload(size, token, label, progress) {
+      checkRun(token);
+      const payload = randomPayload(size);
+      const started = performance.now();
+      const response = await fetch(endpoint + "/__up?nocache=" + Date.now(), {
+        method: "POST", body: payload, headers: { "Content-Type": "application/octet-stream" },
+        signal: controller.signal, cache: "no-store", mode: "cors"
+      });
+      if (!response.ok) throw new Error("The upload test service returned HTTP " + response.status + ".");
+      await response.arrayBuffer();
+      const elapsed = Math.max(1, performance.now() - started);
+      setProgress(progress, label + " complete");
+      return (size * 8) / (elapsed / 1000) / 1000000;
+    }
+    function reset() {
+      ["downloadValue","uploadValue","pingValue","jitterValue"].forEach(id => $(id).textContent = "--");
+      showMain("--", "Your speed");
+      setProgress(0, "Press start when you're ready. The test transfers approximately 6.5 MB.");
+    }
+    function cancel() {
+      if (!controller) return;
+      runToken++;
+      controller.abort();
+      controller = null;
+      startBtn.disabled = false;
+      cancelBtn.hidden = true;
+      setStatus("", "Cancelled");
+      setProgress(0, "Test cancelled. You can start another test whenever you're ready.");
+      showMain("--", "Test cancelled");
+    }
+    async function run() {
+      if (controller) return;
+      const token = ++runToken;
+      controller = new AbortController();
+      startBtn.disabled = true;
+      cancelBtn.hidden = false;
+      reset();
+      setStatus("running", "Testing connection");
+      try {
+        const latency = await ping(token, 6);
+        $("pingValue").textContent = format(latency.ping);
+        $("jitterValue").textContent = format(latency.jitter);
+        showMain(format(latency.ping), "Ping", "ms");
+
+        const downSmall = await download(250000, token, "Checking download", 20, 38);
+        const downLarge = await download(4000000, token, "Measuring download speed", 38, 58);
+        const down = downLarge || downSmall;
+        $("downloadValue").textContent = format(down);
+        showMain(format(down), "Download speed");
+
+        const upSmall = await upload(250000, token, "Checking upload", 73);
+        const upLarge = await upload(1000000, token, "Measuring upload speed", 91);
+        const up = upLarge || upSmall;
+        $("uploadValue").textContent = format(up);
+        showMain(format(up), "Upload speed");
+
+        checkRun(token);
+        setProgress(100, "Test complete. Results are estimates for this connection at this moment.");
+        setStatus("done", "Test complete");
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+        setStatus("", "Test could not finish");
+        setProgress(0, "Could not complete the test. Check your connection, then try again. " + (error && error.message ? error.message : ""));
+        showMain("!", "Test unavailable", "");
+      } finally {
+        if (token === runToken) {
+          controller = null;
+          startBtn.disabled = false;
+          cancelBtn.hidden = true;
+        }
+      }
+    }
+    startBtn.addEventListener("click", run);
+    cancelBtn.addEventListener("click", cancel);
+  })();
+  </script>
+</body>
+</html>
