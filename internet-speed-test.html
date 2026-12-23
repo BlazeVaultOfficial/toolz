@@ -114,8 +114,8 @@
         <button class="cancel" id="cancelBtn" type="button" hidden>Cancel</button>
       </div>
       <div class="progress" aria-label="Test progress"><span id="progressBar"></span></div>
-      <div class="step" id="stepText" aria-live="polite">Press start when you're ready. The test transfers approximately 6.5 MB.</div>
-      <div class="notice"><strong>Data usage:</strong> One complete test transfers approximately 6.5 MB in total. The test uses Cloudflare's public speed-test service. Actual results can vary with Wi-Fi/mobile signal, network congestion, device performance and server distance.</div>
+      <div class="step" id="stepText" aria-live="polite">Press start when you're ready. The test transfers approximately 5.5 MB.</div>
+      <div class="notice"><strong>Data usage:</strong> One complete test transfers approximately 5.5 MB in total. The test uses Cloudflare's public speed-test service. Actual results can vary with Wi-Fi/mobile signal, network congestion, device performance and server distance.</div>
     </section>
 
     <section class="info-grid" aria-label="What the results mean">
@@ -210,7 +210,7 @@
     function reset() {
       ["downloadValue","uploadValue","pingValue","jitterValue"].forEach(id => $(id).textContent = "--");
       showMain("--", "Your speed");
-      setProgress(0, "Press start when you're ready. The test transfers approximately 6.5 MB.");
+      setProgress(0, "Press start when you're ready. The test transfers approximately 5.5 MB.");
     }
     function cancel() {
       if (!controller) return;
