@@ -984,7 +984,7 @@ body.light-theme .description-box,body.light-theme .yt-ad-slot{background:var(--
     <a href="/" class="drawer-item">🏠 Home</a>
     <a href="#explore" class="drawer-item" onclick="closeDrawer()">📺 Global TV</a>
     <a href="#aboutBox" class="drawer-item" onclick="closeDrawer()">ℹ️ About & Privacy</a>
-    <a href="/contact.html" class="drawer-item">✉️ Contact</a>
+    <a href="/contacts.html" class="drawer-item">✉️ Contact</a>
   </nav>
 
   <!-- YouTube Header -->
@@ -1268,7 +1268,7 @@ body.light-theme .description-box,body.light-theme .yt-ad-slot{background:var(--
         hls.destroy();
       }
 
-      if (Hls.isSupported()) {
+      if (window.Hls && Hls.isSupported()) {
         hls = new Hls();
         hls.loadSource(channel.url);
         hls.attachMedia(videoEl);
@@ -1330,7 +1330,13 @@ body.light-theme .description-box,body.light-theme .yt-ad-slot{background:var(--
       if (currentStreamUrl) {
         const activeCh = allChannels.find(c => c.url === currentStreamUrl);
         if (activeCh) playChannel(activeCh);
+        else setStatus('Select a channel again to reconnect.', 'info');
+      } else {
+        setStatus('Choose a channel before using Reload.', 'info');
       }
+    });
+    videoEl.addEventListener('error', () => {
+      setStatus('Playback error. The broadcaster stream may be offline, geo-restricted, or unsupported.', 'error');
     });
 
     function setReaction(activeId, inactiveId) {
