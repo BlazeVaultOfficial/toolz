@@ -848,6 +848,120 @@
       text-decoration: none;
       margin: 0 8px;
     }
+  
+/* GLOBAL TV EXPERIENCE REDESIGN */
+:root{
+ --bg-primary:#09090f;--bg-secondary:#11111a;--bg-elevated:#191923;--bg-hover:#242331;
+ --text-primary:#f7f5fa;--text-secondary:#a49bad;--accent-orange:#f59e0b;--accent-gold:#fbbf24;
+ --border-color:#30283a;--surface-soft:#14121b;--surface-glass:rgba(15,14,22,.88);
+ --accent-purple:#a855f7;--good:#34d399;--danger:#fb7185;
+}
+body.light-theme{
+ --bg-primary:#f4f5f9;--bg-secondary:#ffffff;--bg-elevated:#eef0f6;--bg-hover:#e5e7ef;
+ --text-primary:#171521;--text-secondary:#626174;--accent-orange:#c77708;--accent-gold:#9a650d;
+ --border-color:#dedce8;--surface-soft:#fff;--surface-glass:rgba(255,255,255,.9);
+ --accent-purple:#8542c8;--good:#087f5b;--danger:#c43c59;
+}
+html{scroll-behavior:smooth;background:var(--bg-primary)}
+body{background:var(--bg-primary);color:var(--text-primary);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+.notice-ticker{background:linear-gradient(90deg,#17111f,#2b1d12,#17111f);border-color:rgba(168,85,247,.22);font-size:11px}
+body.light-theme .notice-ticker{background:linear-gradient(90deg,#f4eafa,#fff4df,#f4eafa);color:#70450a}
+.yt-header{height:68px;padding:0 clamp(14px,3vw,36px);background:var(--surface-glass);border-bottom:1px solid var(--border-color);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);gap:18px}
+.header-left{gap:12px}
+.brand-logo{font-size:16px;font-weight:850;letter-spacing:-.6px}
+.brand-badge{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent-orange),#ffd36e);color:#17120a;font-size:13px}
+.brand-logo span:last-child{display:flex;align-items:center;gap:7px}
+.brand-logo span:last-child:after{content:"GLOBAL TV";font-size:9px;letter-spacing:1px;color:var(--text-secondary);font-weight:800;padding:4px 7px;border:1px solid var(--border-color);border-radius:6px}
+.icon-btn{border:1px solid var(--border-color);background:var(--bg-secondary);border-radius:10px;width:38px;height:38px;color:var(--text-primary)}
+.icon-btn:hover{border-color:var(--accent-orange);background:var(--bg-elevated)}
+.search-container{max-width:520px}
+.search-box{height:42px;border-radius:12px;background:var(--bg-secondary);border-color:var(--border-color)}
+.search-box input{font-size:13px}
+.search-box button{padding:0 15px;background:var(--bg-elevated);font-size:12px}
+.watch-container{max-width:1440px;padding:28px clamp(14px,3vw,36px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:24px;align-items:start}
+.primary-column,.secondary-column{min-width:0}
+.video-wrapper{border:1px solid var(--border-color);border-radius:18px;background:#050508;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
+.video-placeholder{background:radial-gradient(ellipse at 50% 45%,rgba(168,85,247,.2),transparent 48%),linear-gradient(145deg,#17131f,#08080d);color:#fff}
+.play-circle{width:62px;height:62px;border-radius:18px;background:rgba(245,158,11,.14);border-color:var(--accent-orange);font-size:23px}
+.player-badge{top:14px;left:14px;right:auto;background:rgba(9,9,15,.8);border:1px solid rgba(255,255,255,.12);border-radius:7px}
+.video-details{padding:20px 2px 0}
+.video-title{font-size:clamp(20px,2.3vw,27px);font-weight:850;letter-spacing:-.8px;margin-bottom:14px}
+.channel-action-row{align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border-color)}
+.channel-avatar{border-radius:12px;background:linear-gradient(135deg,var(--accent-orange),var(--accent-purple));color:#17120a}
+.channel-info-text .name{font-weight:800}
+.action-pills{flex-wrap:wrap;justify-content:flex-end}
+.pill-group,.pill-btn{border-radius:10px}
+.pill-group{background:var(--bg-elevated);border-color:var(--border-color)}
+.pill-group button{color:var(--text-primary);padding:9px 12px}
+.pill-btn{background:var(--bg-elevated);border-color:var(--border-color);padding:9px 12px;font-size:11px;font-weight:750}
+.pill-btn.primary{background:var(--accent-orange);color:#17120a;border-color:var(--accent-orange)}
+.description-box{margin-top:15px;padding:15px 16px;border-radius:13px;background:var(--bg-secondary);border-color:var(--border-color);line-height:1.75}
+.description-box strong{font-size:13px}
+.yt-ad-slot{border-radius:12px;background:var(--bg-secondary);border-color:var(--border-color);padding:12px 14px}
+.secondary-column{padding:17px;border:1px solid var(--border-color);border-radius:18px;background:var(--surface-soft);box-shadow:0 16px 44px rgba(0,0,0,.12)}
+.explorer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 1px 15px}
+.explorer-heading h2{font-size:17px;font-weight:850;letter-spacing:-.4px}
+.explorer-heading p{margin-top:4px;color:var(--text-secondary);font-size:11px;line-height:1.5}
+.explorer-count{white-space:nowrap;padding:5px 8px;border:1px solid var(--border-color);border-radius:8px;color:var(--text-secondary);font-size:10px;font-weight:800}
+.filters-wrapper{padding:0 0 14px}
+.filter-controls{display:flex;flex-wrap:wrap;overflow:visible;gap:7px}
+.country-select{width:100%;height:40px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-elevated);color:var(--text-primary);font-size:12px}
+.chip{height:31px;padding:0 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-elevated);color:var(--text-secondary);font-size:10px;font-weight:750}
+.chip.active{background:rgba(245,158,11,.15);border-color:var(--accent-orange);color:var(--accent-orange)}
+.channel-grid{padding:0;display:grid;grid-template-columns:1fr;gap:7px}
+.channel-card{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:11px;padding:8px;border:1px solid transparent;border-radius:12px}
+.channel-card:hover{background:var(--bg-elevated);border-color:var(--border-color)}
+.channel-card.playing{background:rgba(245,158,11,.09);border:1px solid var(--accent-orange);outline:0;padding:8px}
+.thumb-box{width:96px;height:58px;aspect-ratio:auto;padding:8px;border:1px solid var(--border-color);background:#fff;border-radius:9px}
+.card-mini-avatar{display:none}
+.card-text h4{font-size:12px;font-weight:800}
+.card-text p{font-size:10px;color:var(--text-secondary)}
+.live-badge{font-size:8px;bottom:4px;right:4px}
+.load-more-btn{width:100%;margin:13px 0 0;height:40px;border-radius:10px;background:var(--bg-elevated);border-color:var(--border-color);font-size:11px}
+.yt-footer{background:var(--bg-secondary);border-color:var(--border-color);padding:28px 16px;font-size:11px}
+.yt-footer a{font-weight:750}
+#themeToggle{font-size:16px}
+#themeToggle:focus-visible,.icon-btn:focus-visible,.chip:focus-visible,.pill-btn:focus-visible,.load-more-btn:focus-visible{outline:2px solid var(--accent-orange);outline-offset:3px}
+.channel-grid .empty-message{padding:24px 14px;border:1px dashed var(--border-color);border-radius:12px;color:var(--text-secondary);font-size:12px;text-align:center;line-height:1.7}
+.explorer-tools{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.explorer-tools button{flex:1;padding:8px 9px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-elevated);color:var(--text-secondary);font-size:10px;font-weight:750;cursor:pointer}
+.explorer-tools button:hover{border-color:var(--accent-orange);color:var(--text-primary)}
+#streamStatus{margin:0 0 12px;padding:9px 11px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-secondary);color:var(--text-secondary);font-size:10px;line-height:1.5}
+#streamStatus[data-state="error"]{border-color:rgba(251,113,133,.45);color:var(--danger)}
+#streamStatus[data-state="success"]{border-color:rgba(52,211,153,.35);color:var(--good)}
+body.light-theme .video-placeholder{background:radial-gradient(ellipse at 50% 45%,rgba(168,85,247,.16),transparent 48%),linear-gradient(145deg,#282333,#111019)}
+body.light-theme .description-box,body.light-theme .yt-ad-slot{background:var(--bg-secondary)}
+@media(max-width:1023px){
+ .watch-container{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}
+ .secondary-column{order:2}
+ .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .channel-card{grid-template-columns:90px minmax(0,1fr)}
+ .thumb-box{width:90px;height:55px}
+}
+@media(max-width:620px){
+ .yt-header{height:60px;padding:0 10px;gap:8px}
+ .brand-logo{font-size:13px;gap:5px}
+ .brand-logo span:last-child:after{display:none}
+ .brand-badge{width:29px;height:29px}
+ .header-left{gap:7px}
+ .search-container{max-width:none}
+ .search-box{height:36px}
+ .search-box input{font-size:11px;padding:0 9px}
+ .search-box button{padding:0 10px}
+ .icon-btn{width:34px;height:34px}
+ .watch-container{padding:14px 12px 32px;gap:15px}
+ .video-wrapper{border-radius:13px}
+ .video-details{padding:14px 2px 0}
+ .video-title{font-size:20px}
+ .channel-action-row{align-items:flex-start}
+ .action-pills{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;max-width:100%}
+ .secondary-column{padding:13px;border-radius:14px}
+ .channel-grid{grid-template-columns:1fr}
+ .channel-card{grid-template-columns:100px minmax(0,1fr)}
+ .thumb-box{width:100px;height:61px}
+}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none;padding-left:12px}}
+
   </style>
   <link rel="stylesheet" href="/toolz-architecture.css?v=2">
 </head>
@@ -877,7 +991,7 @@
   <header class="yt-header">
     <div class="header-left">
       <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
-      <a href="#" class="brand-logo">
+      <a href="/" class="brand-logo">
         <span class="brand-badge">▶</span>
         <span>toolz.run.place</span>
       </a>
@@ -891,7 +1005,7 @@
     </div>
 
     <div class="header-right">
-      <button class="icon-btn" id="themeToggle" title="Switch Theme" aria-label="Theme">☀</button>
+      <button class="icon-btn" id="themeToggle" title="Switch to light theme" aria-label="Switch to light theme" aria-pressed="false">☀</button>
     </div>
   </header>
 
@@ -925,9 +1039,9 @@
 
           <div class="action-pills">
             <div class="pill-group">
-              <button id="likeBtn" title="Like stream">👍 <span>15K</span></button>
+              <button id="likeBtn" title="Like stream" aria-pressed="false">👍 <span>Like</span></button>
               <span class="pill-divider"></span>
-              <button id="dislikeBtn" title="Dislike">👎</button>
+              <button id="dislikeBtn" title="Not interested" aria-pressed="false">👎</button>
             </div>
             <button class="pill-btn primary" id="fullscreenBtn">⛶ Full Screen TV</button>
             <button class="pill-btn" id="reloadStreamBtn">↻ Reload</button>
@@ -955,6 +1069,9 @@
 
     <!-- Right / Bottom Secondary Column -->
     <aside class="secondary-column" id="explore">
+      <div class="explorer-heading"><div><h2>Explore channels</h2><p>Choose a country, filter by category, or search by channel name.</p></div><span class="explorer-count" id="explorerCount">LIVE TV</span></div>
+      <div id="streamStatus" role="status" aria-live="polite" data-state="info">Choose a channel to begin watching.</div>
+      <div class="explorer-tools"><button type="button" id="refreshChannelsBtn">↻ Refresh list</button><button type="button" id="clearFiltersBtn">✕ Clear filters</button></div>
       <div class="filters-wrapper">
         <div class="filter-controls" id="categoryChips">
           <select class="country-select" id="countrySelect" title="Choose country">
@@ -1045,19 +1162,34 @@
       return channels;
     }
 
+    const streamStatus = document.getElementById('streamStatus');
+    const explorerCount = document.getElementById('explorerCount');
+    function setStatus(message, state = 'info') {
+      streamStatus.textContent = message;
+      streamStatus.dataset.state = state;
+    }
     async function loadPlaylist(countryCode) {
-      playlistCountEl.textContent = 'Loading playlist...';
-      channelGrid.innerHTML = '<p style="color:var(--text-secondary); padding:12px;">Loading channels...</p>';
+      playlistCountEl.textContent = 'Loading channel list…';
+      explorerCount.textContent = 'LOADING';
+      setStatus('Loading channels for the selected country…');
+      channelGrid.innerHTML = '<p class="empty-message">Loading channels…</p>';
       loadMoreBtn.style.display = 'none';
 
       try {
         const res = await fetch(PLAYLIST_URLS[countryCode]);
         const text = await res.text();
+        if (!res.ok) throw new Error('Playlist request failed: ' + res.status);
         allChannels = parseM3U(text);
         applyFilters();
+        setStatus('Channel list loaded. Streams are provided by their original broadcasters and may vary by region.', 'success');
       } catch (err) {
-        playlistCountEl.textContent = 'Failed to load playlist';
-        channelGrid.innerHTML = '<p style="color:#ef4444; padding:12px;">Error loading channels. Please check your connection.</p>';
+        allChannels = [];
+        filteredChannels = [];
+        playlistCountEl.textContent = 'Could not load channel list';
+        explorerCount.textContent = 'OFFLINE';
+        channelGrid.innerHTML = '<p class="empty-message">We could not load this channel list. Check your connection and try Refresh list.</p>';
+        loadMoreBtn.style.display = 'none';
+        setStatus('Unable to load the playlist. Please check your connection and retry.', 'error');
       }
     }
 
@@ -1070,7 +1202,8 @@
       });
 
       visibleCount = PAGE_SIZE;
-      playlistCountEl.textContent = `${filteredChannels.length.toLocaleString()} channels in current playlist`;
+      playlistCountEl.textContent = `${filteredChannels.length.toLocaleString()} channels available`;
+      explorerCount.textContent = filteredChannels.length.toLocaleString() + ' CHANNELS';
       renderChannels();
     }
 
@@ -1079,7 +1212,7 @@
       const slice = filteredChannels.slice(0, visibleCount);
 
       if (slice.length === 0) {
-        channelGrid.innerHTML = '<p style="color:var(--text-secondary); padding:12px;">No matching channels found.</p>';
+        channelGrid.innerHTML = '<p class="empty-message">No channels match these filters.<br>Try another category or clear your search.</p>';
         loadMoreBtn.style.display = 'none';
         return;
       }
@@ -1087,7 +1220,11 @@
       slice.forEach(ch => {
         const card = document.createElement('div');
         card.className = 'channel-card' + (ch.url === currentStreamUrl ? ' playing' : '');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', 'Play ' + ch.name);
         card.onclick = () => playChannel(ch, card);
+        card.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); playChannel(ch, card); } };
 
         const thumbHtml = ch.logo
           ? `<img src="${ch.logo}" alt="${ch.name}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><span class="fallback-logo" style="display:none;">${ch.name.slice(0, 14)}</span>`
@@ -1116,6 +1253,7 @@
 
     function playChannel(channel, cardEl) {
       currentStreamUrl = channel.url;
+      setStatus('Connecting to ' + channel.name + '…');
       placeholderEl.style.display = 'none';
       videoEl.style.display = 'block';
 
@@ -1135,13 +1273,18 @@
         hls.loadSource(channel.url);
         hls.attachMedia(videoEl);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          videoEl.play().catch(() => {});
+          setStatus('Now playing: ' + channel.name, 'success');
+          videoEl.play().catch(() => setStatus('Press Play to start ' + channel.name + '.', 'info'));
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data && data.fatal) setStatus('This stream could not be played here. It may be offline, restricted, or unsupported.', 'error');
         });
       } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
         videoEl.src = channel.url;
-        videoEl.play().catch(() => {});
+        videoEl.play().then(() => setStatus('Now playing: ' + channel.name, 'success')).catch(() => setStatus('Press Play to start ' + channel.name + '.', 'info'));
+      } else {
+        setStatus('This browser does not support the required live stream format.', 'error');
       }
-
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1160,6 +1303,17 @@
 
     document.getElementById('searchInput').addEventListener('input', applyFilters);
     document.getElementById('searchBtn').addEventListener('click', applyFilters);
+    document.getElementById('searchInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') applyFilters();
+    });
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('countrySelect').value = 'lk';
+      currentCategory = 'all';
+      document.querySelectorAll('.chip').forEach(chip => chip.classList.toggle('active', chip.dataset.category === 'all'));
+      loadPlaylist('lk');
+    });
+    document.getElementById('refreshChannelsBtn').addEventListener('click', () => loadPlaylist(document.getElementById('countrySelect').value));
 
     loadMoreBtn.addEventListener('click', () => {
       visibleCount += PAGE_SIZE;
@@ -1179,9 +1333,15 @@
       }
     });
 
-    document.getElementById('likeBtn').addEventListener('click', function() {
-      this.style.color = 'var(--accent-orange)';
-    });
+    function setReaction(activeId, inactiveId) {
+      const active = document.getElementById(activeId);
+      const inactive = document.getElementById(inactiveId);
+      const next = active.getAttribute('aria-pressed') !== 'true';
+      [active, inactive].forEach(btn => { btn.setAttribute('aria-pressed', 'false'); btn.style.color = ''; });
+      if (next) { active.setAttribute('aria-pressed', 'true'); active.style.color = 'var(--accent-orange)'; }
+    }
+    document.getElementById('likeBtn').addEventListener('click', () => setReaction('likeBtn', 'dislikeBtn'));
+    document.getElementById('dislikeBtn').addEventListener('click', () => setReaction('dislikeBtn', 'likeBtn'));
 
     document.getElementById('shareBtn').addEventListener('click', () => {
       if (navigator.share) {
@@ -1190,14 +1350,29 @@
           url: window.location.href
         }).catch(() => {});
       } else {
-        navigator.clipboard.writeText(window.location.href);
-        alert('Page link copied to clipboard!');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(window.location.href).then(() => setStatus('Page link copied to clipboard.', 'success')).catch(() => setStatus('Copy is unavailable in this browser. Copy the page address from your browser bar.', 'error'));
+        } else {
+          setStatus('Copy is unavailable in this browser. Copy the page address from your browser bar.', 'error');
+        }
       }
     });
 
-    document.getElementById('themeToggle').addEventListener('click', (e) => {
-      document.body.classList.toggle('light-theme');
-      e.target.textContent = document.body.classList.contains('light-theme') ? '🌙' : '☀';
+    const themeToggle = document.getElementById('themeToggle');
+    function applyTheme(theme) {
+      const light = theme === 'light';
+      document.body.classList.toggle('light-theme', light);
+      themeToggle.textContent = light ? '☾' : '☀';
+      themeToggle.title = light ? 'Switch to dark theme' : 'Switch to light theme';
+      themeToggle.setAttribute('aria-label', themeToggle.title);
+      themeToggle.setAttribute('aria-pressed', String(light));
+      try { localStorage.setItem('toolz-global-tv-theme', theme); } catch (err) {}
+    }
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('toolz-global-tv-theme') || 'dark'; } catch (err) {}
+    applyTheme(savedTheme);
+    themeToggle.addEventListener('click', () => {
+      applyTheme(document.body.classList.contains('light-theme') ? 'dark' : 'light');
     });
 
     const drawer = document.getElementById('sideDrawer');
