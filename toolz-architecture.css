@@ -20,3 +20,155 @@ a{transition:color .18s ease,border-color .18s ease}
 img,video,iframe{max-width:100%}::selection{background:rgba(168,85,247,.34);color:#fff}
 @media(max-width:700px){:where(.box,.panel,.tool-box,.tool-panel,.workspace,.content-card,.policy,.test-panel){border-radius:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* =========================================================
+   TOOLZ ARCHITECTURE V2
+   Shared page rhythm, navigation, workspaces and responsive
+   layout. Presentation only: no content, SEO or behaviour.
+   ========================================================= */
+:root{
+  --tz-content:1240px;
+  --tz-shell:rgba(12,11,17,.94);
+  --tz-card:linear-gradient(145deg,rgba(24,20,30,.96),rgba(15,15,22,.98));
+  --tz-card-line:rgba(168,85,247,.22);
+  --tz-soft-line:rgba(255,255,255,.075);
+}
+body{background-color:#08080d}
+:where(.top,.topbar,.topbar header,.nav,.navbar,.header,.site-header,.yt-header){
+  background:rgba(9,9,14,.92)!important;
+  border-bottom:1px solid rgba(168,85,247,.2)!important;
+  backdrop-filter:blur(18px) saturate(145%);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+}
+:where(.top-inner,.nav-inner,.nav,.navbar,.header-inner){
+  min-height:62px;
+}
+:where(.wrap,.page,.main-wrap,.tool-wrap,.container,.content,.main,main){
+  width:min(100% - 40px,var(--tz-content));
+  margin-left:auto;
+  margin-right:auto;
+}
+:where(.hero){
+  position:relative;
+  isolation:isolate;
+}
+:where(.hero):after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  width:min(58vw,620px);
+  height:220px;
+  top:-35px;
+  left:50%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse,rgba(168,85,247,.10),transparent 68%);
+}
+:where(.box,.tool-box,.workspace,.panel,.tool-card,.contact-card,.contact-box,.policy,.info,.info-card,.card,.test-panel,.player-card,.content-card,.drop,.drop-zone,.result,.preview,.country,.benefit,.metric,.tool-panel){
+  border-color:var(--tz-card-line);
+  border-radius:16px;
+  box-shadow:0 16px 46px rgba(0,0,0,.2);
+}
+:where(.box,.tool-box,.workspace,.panel,.tool-card,.contact-card,.contact-box,.policy,.info,.info-card,.card,.test-panel,.player-card,.content-card,.country,.benefit,.metric,.tool-panel){
+  background:var(--tz-card);
+}
+:where(.top .nav,.nav-inner,.top-inner,.topbar .top-inner){
+  gap:clamp(12px,2vw,28px);
+}
+:where(.logo,.brand,.brand-logo){
+  letter-spacing:-.045em;
+}
+:where(.logo b,.brand b,.brand-name b){color:var(--tz-orange)}
+:where(.back,.back-btn,.icon-btn,.pill,.btn-sec,.secondary){
+  border:1px solid rgba(168,85,247,.24);
+  border-radius:10px;
+}
+:where(.back,.back-btn,.btn-sec,.secondary):hover{
+  border-color:rgba(245,158,11,.62);
+  color:#fff;
+}
+:where(.tool-grid,.popular-grid,.info-grid,.grid,.grid2,.benefit-grid,.r-grid,.editors){
+  gap:clamp(12px,1.5vw,18px);
+}
+:where(.tool-card,.popular-card,.info,.info-card,.benefit,.mini,.contact-card,.contact-box){
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+:where(.tool-card,.popular-card,.info,.info-card,.benefit,.mini,.contact-card,.contact-box):hover{
+  border-color:rgba(245,158,11,.48);
+  box-shadow:0 18px 48px rgba(0,0,0,.3);
+}
+:where(.tool-card,.popular-card):hover{transform:translateY(-3px)}
+:where(.tool-card h2,.tool-card h3,.card-title,.section-title,.contact-label){
+  letter-spacing:-.025em;
+}
+:where(.btn,.primary,.primary-btn,.btn-main,.btn-action,.gen,.start,.feature-button){
+  border-radius:11px;
+  box-shadow:0 8px 24px rgba(245,158,11,.12);
+}
+:where(.btn,.primary,.primary-btn,.btn-main,.btn-action,.gen,.start,.feature-button):hover{
+  filter:brightness(1.07);
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,.search-input,.field,.editor){
+  border-color:rgba(168,85,247,.24);
+  border-radius:10px;
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,.search-input,.field,.editor):focus{
+  outline:none;
+  border-color:var(--tz-orange)!important;
+  box-shadow:0 0 0 3px rgba(245,158,11,.12);
+}
+:where(.drop,.drop-zone){
+  background:linear-gradient(145deg,rgba(168,85,247,.055),rgba(245,158,11,.035));
+  border-style:dashed;
+}
+:where(.seo,.seo-box,.content,.section,.info,.fineprint){
+  line-height:1.75;
+}
+:where(.footer,footer,.foot){
+  border-top:1px solid rgba(168,85,247,.2);
+  background:rgba(10,9,15,.55);
+}
+:where(.footer a,footer a,.foot a){text-underline-offset:4px}
+:where(.ad-box,.ad-wrap,.ad){border-radius:12px}
+:where(.tool-card,.popular-card,.box,.tool-box,.workspace,.panel,.contact-card,.policy,.test-panel){
+  min-width:0;
+}
+body.light-theme :where(.top,.topbar,.nav,.navbar,.header,.site-header){
+  background:rgba(255,255,255,.94)!important;
+}
+@media(max-width:760px){
+  :where(.wrap,.page,.main-wrap,.tool-wrap,.container,.content,.main,main){
+    width:calc(100% - 28px);
+  }
+  :where(.tool-grid,.popular-grid,.info-grid,.grid,.grid2,.benefit-grid,.r-grid,.editors){
+    grid-template-columns:1fr;
+  }
+  :where(.box,.tool-box,.workspace,.panel,.tool-card,.contact-card,.contact-box,.policy,.test-panel){
+    border-radius:14px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.tool-card,.popular-card,.info,.info-card,.benefit,.mini,.contact-card,.contact-box){transition:none}
+}
+
+/* Homepage directory: a clear tool-finder workspace. */
+.content-layout{gap:22px}
+.sidebar{border-radius:16px;background:rgba(16,16,23,.88);box-shadow:0 18px 48px rgba(0,0,0,.2)}
+.tool-grid{gap:14px}
+.tool-card{min-height:214px;padding:19px;border-radius:15px;background:linear-gradient(150deg,#15121b,#101017)}
+.popular-card{border-radius:14px}
+.section-head{margin-bottom:17px}
+.hero{padding-top:58px}
+.hero-search{border-radius:14px}
+@media(max-width:760px){
+  .content-layout{grid-template-columns:1fr}
+  .sidebar{position:relative;top:auto;display:flex;flex-wrap:wrap;gap:5px}
+  .side-label,.side-divider,.side-promo{display:none}
+  .side-link{width:auto;flex:1 1 42%;justify-content:flex-start}
+  .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .popular-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{padding-top:38px}
+}
+@media(max-width:430px){
+  .tool-grid,.popular-grid{grid-template-columns:1fr}
+}
