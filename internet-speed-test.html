@@ -42,8 +42,25 @@
     .status.done .status-dot{background:var(--green)}
     @keyframes pulse{50%{opacity:.35}}
     .gauge-wrap{display:grid;place-items:center;padding:26px 0 21px}
-    .gauge{width:210px;height:210px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 225deg,#f59e0b 0deg,#a855f7 180deg,#2a2430 180deg 270deg,transparent 270deg);position:relative}
-    .gauge:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#111017;border:1px solid #39303f}
+    .gauge{--meter-angle:0deg;width:210px;height:210px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 225deg,#f59e0b 0deg,#a855f7 var(--meter-angle),#2a2430 var(--meter-angle) 270deg,transparent 270deg);position:relative;filter:drop-shadow(0 0 18px #a855f722);transition:filter .35s}
+    .gauge:before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#1d1925,#111017 68%);border:1px solid #39303f;z-index:0}
+.gauge-needle{position:absolute;z-index:2;width:3px;height:77px;left:calc(50% - 1.5px);top:28px;border-radius:99px;background:linear-gradient(to bottom,#fff,var(--orange));transform-origin:50% calc(100% - 1px);transform:rotate(-135deg);transition:transform 1.1s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 12px #f59e0b88}
+.gauge-needle:after{content:"";position:absolute;width:12px;height:12px;left:-4.5px;bottom:-5px;border:2px solid #f8c56a;border-radius:50%;background:#17121c}
+.gauge-content{z-index:3}
+.transfer-visual{height:34px;display:flex;align-items:center;justify-content:center;gap:5px;margin:-8px auto 18px;opacity:.45}
+.transfer-visual span{width:4px;height:8px;border-radius:5px;background:linear-gradient(to top,var(--orange),#c084fc);transform:scaleY(.5)}
+.test-panel.is-running .transfer-visual{opacity:1}
+.test-panel.is-running .transfer-visual span{animation:transferWave .75s ease-in-out infinite alternate}
+.transfer-visual span:nth-child(3n){animation-delay:.12s}.transfer-visual span:nth-child(3n + 1){animation-delay:.25s}.transfer-visual span:nth-child(4n){animation-delay:.38s}
+@keyframes transferWave{from{transform:scaleY(.45)}to{transform:scaleY(2.5);box-shadow:0 0 9px #f59e0b77}}
+.metric{transition:border-color .25s,background .25s,transform .25s}
+.metric.is-active{border-color:#8b5b24;background:linear-gradient(145deg,#f59e0b17,#0d0c12 75%);transform:translateY(-2px)}
+.metric.is-active .metric-icon{animation:metricBounce .65s ease-in-out infinite alternate}
+@keyframes metricBounce{to{transform:translateY(-3px) scale(1.12)}}
+.progress span{position:relative;overflow:hidden}
+.progress span:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:translateX(-100%)}
+.test-panel.is-running .progress span:after{animation:progressShine 1.1s linear infinite}
+@keyframes progressShine{to{transform:translateX(100%)}}
     .gauge-content{position:relative;text-align:center}
     .gauge-number{font-size:43px;font-weight:900;letter-spacing:-2px;line-height:1.1;font-variant-numeric:tabular-nums}
     .gauge-unit{margin-top:5px;color:#a69baa;font-size:10px;font-weight:750;letter-spacing:1px;text-transform:uppercase}
@@ -97,6 +114,7 @@
       </div>
       <div class="gauge-wrap">
         <div class="gauge" aria-live="polite">
+          <div class="gauge-needle" id="gaugeNeedle" aria-hidden="true"></div>
           <div class="gauge-content">
             <div class="gauge-number" id="mainValue">--</div>
             <div class="gauge-unit" id="mainUnit">Mbps</div>
@@ -104,6 +122,7 @@
           </div>
         </div>
       </div>
+      <div class="transfer-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="metrics">
         <div class="metric"><div class="metric-icon">⬇️</div><div class="metric-label">Download</div><div class="metric-value" id="downloadValue">--</div><div class="metric-unit">Mbps</div></div>
         <div class="metric"><div class="metric-icon">⬆️</div><div class="metric-label">Upload</div><div class="metric-value" id="uploadValue">--</div><div class="metric-unit">Mbps</div></div>
@@ -137,6 +156,9 @@
     const cancelBtn = $("cancelBtn");
     const status = $("status");
     const statusText = $("statusText");
+    const testPanel = document.querySelector(".test-panel");
+    const metricCards = [...document.querySelectorAll(".metric")];
+    const metricLabels = ["Download","Upload","Ping","Jitter"];
     const stepText = $("stepText");
     const progressBar = $("progressBar");
     let controller = null;
@@ -154,7 +176,16 @@
       $("mainValue").textContent = value;
       $("mainLabel").textContent = label;
       $("mainUnit").textContent = unit;
+      const index = metricLabels.indexOf(label);
+      metricCards.forEach((card,i) => card.classList.toggle("is-active", i === index));
+      if (unit === "Mbps" && Number.isFinite(Number(value))) setGauge(Number(value));
+      else if (unit === "ms") setGauge(0);
     };
+    function setGauge(value) {
+      const angle = Math.max(0, Math.min(270, 270 * (1 - Math.exp(-Math.max(0,value) / 120))));
+      document.querySelector(".gauge").style.setProperty("--meter-angle", angle.toFixed(1) + "deg");
+      $("gaugeNeedle").style.transform = "rotate(" + (-135 + angle) + "deg)";
+    }
     const format = value => Number.isFinite(value) ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : "--";
     const checkRun = token => {
       if (token !== runToken || !controller || controller.signal.aborted) throw new DOMException("Test cancelled", "AbortError");
@@ -220,6 +251,9 @@
       controller = null;
       startBtn.disabled = false;
       cancelBtn.hidden = true;
+      testPanel.classList.remove("is-running");
+      metricCards.forEach(card => card.classList.remove("is-active"));
+      setGauge(0);
       setStatus("", "Cancelled");
       setProgress(0, "Test cancelled. You can start another test whenever you're ready.");
       showMain("--", "Test cancelled");
@@ -231,6 +265,7 @@
       startBtn.disabled = true;
       cancelBtn.hidden = false;
       reset();
+      testPanel.classList.add("is-running");
       setStatus("running", "Testing connection");
       try {
         const latency = await ping(token, 6);
@@ -252,15 +287,18 @@
 
         checkRun(token);
         setProgress(100, "Test complete. Results are estimates for this connection at this moment.");
+        testPanel.classList.remove("is-running");
         setStatus("done", "Test complete");
       } catch (error) {
         if (error && error.name === "AbortError") return;
+        testPanel.classList.remove("is-running");
         setStatus("", "Test could not finish");
         setProgress(0, "Could not complete the test. Check your connection, then try again. " + (error && error.message ? error.message : ""));
         showMain("!", "Test unavailable", "");
       } finally {
         if (token === runToken) {
           controller = null;
+          testPanel.classList.remove("is-running");
           startBtn.disabled = false;
           cancelBtn.hidden = true;
         }
