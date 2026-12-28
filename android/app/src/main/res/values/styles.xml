@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.Toolz" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#08080D</item>
+        <item name="android:navigationBarColor">#08080D</item>
+        <item name="android:windowBackground">#08080D</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#F59E0B</item>
+        <item name="android:windowSplashScreenBackground">#08080D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/toolz_icon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#15151D</item>
+    </style>
+</resources>
