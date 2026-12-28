@@ -215,8 +215,7 @@ private fun HomeScreen(
                     Surface(color = Color(0x33F59E0B), shape = CircleShape) {
                         Text("✦  TOOLZ PREMIUM EXPERIENCE", color = orange, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                     }
-                    Text("Everything useful.
-One place.", color = Color.White, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Everything useful.\nOne place.", color = Color.White, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Fast, simple tools for your everyday digital tasks.", color = Color(0xFFD0C9D8), fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MiniStat("15", "TOOLS")
