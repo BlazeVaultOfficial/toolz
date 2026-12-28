@@ -120,6 +120,7 @@ private fun ToolzApp() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun ToolWebScreen(tool: Tool, onBack: () -> Unit) {
