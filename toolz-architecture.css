@@ -172,3 +172,25 @@ body.light-theme :where(.top,.topbar,.nav,.navbar,.header,.site-header){
 @media(max-width:430px){
   .tool-grid,.popular-grid{grid-template-columns:1fr}
 }
+
+/* TOOLZ SITEWIDE REDESIGN: DUSTY ROSE PEACH + CHARCOAL */
+:root{--tz-bg:#171719;--tz-panel:#222225;--tz-panel-2:#29292d;--tz-line:#3b393c;--tz-text:#f5f2f1;--tz-muted:#b9b1b0;--tz-orange:#c9827d;--tz-purple:#a97878;--tz-radius:16px;--tz-card-line:rgba(201,130,125,.22);--tz-card:linear-gradient(145deg,#29292d,#222225);--tz-shell:rgba(23,23,25,.96);accent-color:#c9827d}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{background:#171719!important;color:#f5f2f1}
+body:before{background:radial-gradient(ellipse at 8% 5%,rgba(201,130,125,.12),transparent 36%),radial-gradient(ellipse at 92% 12%,rgba(169,120,120,.07),transparent 34%)!important}
+:where(.top,.topbar,.top-header,.site-header,.navbar,.header,.yt-header){background:rgba(23,23,25,.94)!important;border-bottom-color:rgba(201,130,125,.22)!important}
+:where(.box,.card,.panel,.tool-card,.tool-box,.tool-panel,.workspace,.content-card,.policy,.test-panel,.player-card,.settings-panel,.result-card,.upload-card,.contact-card,.contact-box,.info-card,.metric,.benefit){background:linear-gradient(145deg,#2b2a2d,#222225)!important;border-color:rgba(201,130,125,.22)!important;color:#f5f2f1}
+:where(.tool-card,.card,.panel,.tool-box,.tool-panel,.workspace,.content-card,.policy,.test-panel,.player-card,.contact-card,.contact-box,.info-card,.metric,.benefit){box-shadow:0 16px 42px rgba(0,0,0,.24)!important}
+:where(.tool-card,.card,.popular-card,.info-card,.benefit,.contact-card):hover{border-color:rgba(201,130,125,.62)!important;box-shadow:0 18px 48px rgba(0,0,0,.34),0 0 0 1px rgba(201,130,125,.08)!important}
+:where(.brand span:last-child b,.logo b,.brand b,.brand-name b,.eyebrow,.section-kicker,.accent,.highlight){color:#d49a94!important}
+:where(.brand-mark,.top-cta,.btn,.primary,.primary-btn,.btn-main,.btn-action,.gen,.start,.feature-button,.download-btn,.action-btn){background:#c9827d!important;border-color:#c9827d!important;color:#211b1b!important}
+:where(.btn,.primary,.primary-btn,.btn-main,.btn-action,.gen,.start,.feature-button,.download-btn):hover{background:#d7958f!important;filter:brightness(1.03)}
+:where(.back,.back-btn,.icon-btn,.pill,.btn-sec,.secondary){border-color:rgba(201,130,125,.28)!important}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,.search-input,.field,.editor){background:#1d1d20!important;border-color:#484347!important;color:#f5f2f1!important}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,.search-input,.field,.editor):focus{border-color:#c9827d!important;box-shadow:0 0 0 3px rgba(201,130,125,.14)!important}
+:where(.footer,footer,.foot){background:rgba(20,20,22,.8)!important;border-top-color:rgba(201,130,125,.2)!important}
+:where(.top-nav a:hover,.top-nav a.active){border-bottom-color:#c9827d!important}
+::selection{background:rgba(201,130,125,.38);color:#fff}
+/* Temporary ad pause: hide common ad slots and injected ad frames. */
+.ad-wrap,.ad-box,.ad-container,.ad-slot,.ad-banner,#ad-bottom,[id^="google_ads"],ins.adsbygoogle,[data-ad],iframe[src*="highrevenueformat"],iframe[src*="adsterra"],iframe[src*="exoclick"]{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;max-height:0!important;overflow:hidden!important;margin:0!important;padding:0!important;border:0!important}
+@media(max-width:760px){:where(.box,.panel,.tool-box,.tool-panel,.workspace,.content-card,.policy,.test-panel,.tool-card){border-radius:14px}}
