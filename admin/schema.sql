@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS tools (
   created_by INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  FOREIGN KEY (created_by) REFERENCES admins(id)
+  FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_tools_public ON tools(published, created_at);
