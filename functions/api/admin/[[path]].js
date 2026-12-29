@@ -70,6 +70,12 @@ export async function onRequest({ request, env }) {
 
   if (!admin) return fail("Authentication required.", 401);
 
+  if (action === "tools" && parts[1] && parts[2] === "source" && method === "GET") {
+    const row = await env.DB.prepare("SELECT html FROM tools WHERE slug=?").bind(parts[1]).first();
+    if (!row) return fail("Tool not found.", 404);
+    return json({ html: row.html });
+  }
+
   if (action === "tools" && method === "GET") {
     const rows = await env.DB.prepare("SELECT id,slug,name,description,category,icon,published,updated_at FROM tools ORDER BY updated_at DESC").all();
     return json({ tools: rows.results || [] });
