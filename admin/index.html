@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08080d">
+<title>Toolz Admin Studio</title><link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08080d;--panel:#101017;--panel2:#15151d;--line:#302838;--text:#fff;--muted:#938a9b;--orange:#f59e0b;--purple:#a855f7;--green:#22c55e;--red:#ef4444}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 5% 0%,#a855f71a,transparent 35%),radial-gradient(ellipse at 95% 8%,#f59e0b13,transparent 34%),var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{width:min(1160px,calc(100% - 34px));margin:auto}.top{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center}.topin{display:flex;align-items:center;gap:12px}.mark{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,var(--orange),#ffd36e);color:#17120a;font-weight:1000}.brand{font-size:16px;font-weight:900;letter-spacing:-.5px}.brand b{color:var(--orange)}.secure{margin-left:auto;padding:7px 10px;border:1px solid #28533b;border-radius:99px;color:#86efac;font-size:10px;font-weight:800}.main{padding:42px 0 70px}.eyebrow{color:#c4a9d7;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}.heading{margin:8px 0 7px;font-size:clamp(28px,5vw,40px);letter-spacing:-1.8px}.sub{color:var(--muted);font-size:13px;line-height:1.7}.panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#15121b,#101017);padding:22px;box-shadow:0 20px 55px #0005}.auth{max-width:470px;margin:35px auto}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:11px;font-weight:800;color:#c9bfce}.field input,.field textarea,.field select{width:100%;border:1px solid #403348;border-radius:10px;background:#0b0b11;color:#fff;padding:12px;outline:none;font-size:13px}.field textarea{min-height:110px;resize:vertical;line-height:1.5}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--orange);box-shadow:0 0 0 3px #f59e0b18}.hint{color:#817788;font-size:10px;line-height:1.6}.btn{border:0;border-radius:10px;padding:11px 15px;font-size:11px;font-weight:900}.primary{background:var(--orange);color:#17120a}.secondary{background:#211a28;border:1px solid #493653;color:#e9d5ff}.danger{background:#351719;border:1px solid #71333a;color:#fca5a5}.wide{width:100%}.btn:disabled{opacity:.55;cursor:not-allowed}.error{color:#fca5a5;font-size:11px;margin-top:12px}.success{color:#86efac;font-size:11px;margin-top:12px}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.stat{padding:17px;border:1px solid var(--line);border-radius:13px;background:#101017}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;font-size:27px;margin-top:5px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}.panel h2{font-size:15px;margin:0 0 6px}.panelhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}.list{display:grid;gap:9px}.item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#0d0d13}.itemicon{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:#211a28;font-size:18px;flex:0 0 auto}.itembody{min-width:0;flex:1}.itembody strong{display:block;font-size:12px}.itembody small{display:block;color:var(--muted);font-size:10px;margin-top:4px;overflow-wrap:anywhere}.actions{display:flex;gap:6px;flex-wrap:wrap}.mini{padding:7px 9px;border-radius:8px;font-size:9px;font-weight:850;border:1px solid #493653;background:#211a28;color:#eadcff}.mini.warn{border-color:#65451d;background:#2a1e10;color:#fcd38d}.mini.del{border-color:#71333a;background:#351719;color:#fca5a5}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 17px}.tab{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#101017;color:#a99eae;font-size:10px;font-weight:800}.tab.active{border-color:#76521f;background:#241a10;color:#fbbf24}.code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-height:280px!important;font-size:11px!important;tab-size:2}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.topactions{margin-left:auto;display:flex;gap:8px;align-items:center}.who{font-size:10px;color:var(--muted)}.notice{padding:12px;border:1px solid #59401f;border-radius:10px;background:#f59e0b0c;color:#e8c58a;font-size:10px;line-height:1.6;margin:14px 0}.empty{padding:22px;border:1px dashed #493653;border-radius:11px;text-align:center;color:var(--muted);font-size:11px}.foot{text-align:center;color:#665d6c;font-size:10px;margin-top:25px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.shell{width:min(100% - 24px,1160px)}.main{padding-top:27px}.panel{padding:16px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:22px}.formgrid{grid-template-columns:1fr}.topactions{gap:5px}.who{display:none}.item{align-items:flex-start}.actions{max-width:110px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="shell topin"><div class="mark">T</div><div class="brand">toolz<b>.run.place</b> <span style="color:#817788;font-weight:600">/ Admin Studio</span></div><div class="secure">● Secure area</div></div></header>
+<main class="shell main">
+<section id="authView" class="auth panel">
+<div class="eyebrow">CONTROL CENTER</div><h1 class="heading">Toolz Admin Studio</h1><p class="sub">Sign in to manage tools, publish HTML and control administrator access.</p>
+<div id="setupNotice" class="notice hidden">No owner account exists yet. Create the first owner account using the one-time setup key configured in Cloudflare Pages.</div>
+<div id="setupFields" class="hidden">
+<div class="field"><label>One-time setup key</label><input id="setupKey" type="password" autocomplete="off" placeholder="Cloudflare ADMIN_SETUP_KEY"></div>
+<div class="field"><label>Owner username</label><input id="setupUsername" autocomplete="username" placeholder="Choose a username"></div>
+<div class="field"><label>Owner password</label><input id="setupPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"></div>
+<button id="setupBtn" class="btn primary wide">Create owner account</button>
+</div>
+<div id="loginFields">
+<div class="field"><label>Username</label><input id="loginUsername" autocomplete="username" placeholder="Admin username"></div>
+<div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"></div>
+<button id="loginBtn" class="btn primary wide">Sign in securely →</button>
+</div>
+<div id="authMessage" role="status"></div>
+<p class="hint" style="margin-top:16px">Admin accounts are private. Public visitors do not need to sign in to use Toolz.</p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="panelhead"><div><div class="eyebrow">CONTROL CENTER</div><h1 class="heading">Dashboard</h1><div class="sub">Manage your Toolz directory and published tools.</div></div><div class="topactions"><span id="who" class="who"></span><button id="logoutBtn" class="btn secondary">Log out</button></div></div>
+<div class="stats"><div class="stat"><small>Total tools</small><strong id="totalTools">0</strong></div><div class="stat"><small>Published</small><strong id="publishedTools">0</strong></div><div class="stat"><small>Admin accounts</small><strong id="adminCount">—</strong></div></div>
+<div class="tabs"><button class="tab active" data-tab="tools">Tools manager</button><button class="tab" data-tab="editor">Create / edit tool</button><button class="tab" data-tab="admins" id="adminsTab">Admin accounts</button></div>
+<div id="toolsPanel" class="panel"><div class="panelhead"><div><h2>Your tools</h2><div class="hint">Publish instantly, edit metadata or temporarily unpublish a tool.</div></div><button class="btn primary" id="newToolBtn">+ New tool</button></div><div id="toolList" class="list"><div class="empty">Loading tools…</div></div></div>
+<div id="editorPanel" class="panel hidden">
+<div class="panelhead"><div><h2 id="editorTitle">Create a new tool</h2><div class="hint">Paste a complete HTML document. It will be published immediately.</div></div><button class="btn secondary" id="cancelEdit">Cancel</button></div>
+<div class="formgrid">
+<div class="field"><label>Tool name *</label><input id="toolName" maxlength="90" placeholder="Website Security Scanner"></div>
+<div class="field"><label>URL slug *</label><input id="toolSlug" maxlength="70" placeholder="website-security-scanner"></div>
+<div class="field"><label>Short description *</label><input id="toolDescription" maxlength="240" placeholder="A short explanation of what this tool does."></div>
+<div class="field"><label>Category</label><select id="toolCategory"><option>Utilities</option><option>Privacy</option><option>Images</option><option>Media</option><option>PDF Tools</option><option>Developer</option><option>Education</option></select></div>
+<div class="field"><label>Icon (emoji)</label><input id="toolIcon" maxlength="12" value="🧰" placeholder="🧰"></div>
+<div class="field"><label>Publishing</label><input value="Instant publish" disabled></div>
+</div>
+<div class="field"><label>Complete HTML code *</label><textarea id="toolHtml" class="code" spellcheck="false" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea><div class="hint">Maximum 750 KB. Published HTML runs inside a sandboxed iframe to protect the Toolz admin session and main website.</div></div>
+<div class="notice">Only paste code you trust and have permission to publish. Sandboxing limits access to the main Toolz website, but does not make untrusted code inherently safe.</div>
+<button id="publishBtn" class="btn primary">Publish tool now ↗</button><div id="editorMessage" role="status"></div>
+</div>
+<div id="adminsPanel" class="panel hidden">
+<div class="panelhead"><div><h2>Administrator accounts</h2><div class="hint">Only the owner can add or remove administrators.</div></div></div>
+<div class="formgrid"><div class="field"><label>New admin username</label><input id="newAdminUsername" maxlength="32" placeholder="admin_name"></div><div class="field"><label>Temporary password</label><input id="newAdminPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters"></div><div class="field"><label>Account role</label><select id="newAdminRole"><option value="admin">Admin</option><option value="owner">Owner</option></select></div></div>
+<button id="addAdminBtn" class="btn primary">+ Add administrator</button><div id="adminMessage" role="status"></div>
+<div style="height:1px;background:var(--line);margin:20px 0"></div><div id="adminList" class="list"><div class="empty">Loading accounts…</div></div>
+</div>
+</section>
+<div class="foot">Toolz Admin Studio · Private management interface · Sri Lanka 🇱🇰</div>
+</main>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let currentAdmin = null, tools = [], editingSlug = null;
+async function api(path, options={}) {
+  const response = await fetch("/api/admin/" + path, { credentials:"same-origin", ...options, headers:{"Content-Type":"application/json", ...(options.headers||{})} });
+  let data={}; try{data=await response.json()}catch{}
+  if(!response.ok) throw new Error(data.error || "Request failed ("+response.status+").");
+  return data;
+}
+function message(id,text,ok=false){const el=$(id);el.className=ok?"success":"error";el.textContent=text;}
+function switchTab(tab){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  $("toolsPanel").classList.toggle("hidden",tab!=="tools");
+  $("editorPanel").classList.toggle("hidden",tab!=="editor");
+  $("adminsPanel").classList.toggle("hidden",tab!=="admins");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function slugify(s){return String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);}
+async function showDashboard(){
+  $("authView").classList.add("hidden");$("dashboard").classList.remove("hidden");
+  $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
+  $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
+  $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
+  await Promise.all([loadTools(),loadStats()]);
+}
+async function loadStats(){
+  const d=await api("me");$("totalTools").textContent=d.stats.total;$("publishedTools").textContent=d.stats.published;
+  if(d.stats.admins!==null)$("adminCount").textContent=d.stats.admins;
+}
+async function loadTools(){
+  const d=await api("tools");tools=d.tools||[];const list=$("toolList");
+  if(!tools.length){list.innerHTML='<div class="empty">No custom tools yet. Create your first one.</div>';return;}
+  list.innerHTML=tools.map(t=>'<div class="item"><div class="itemicon">'+esc(t.icon)+'</div><div class="itembody"><strong>'+esc(t.name)+'</strong><small>/tools/'+esc(t.slug)+'/ · '+esc(t.category)+' · '+(t.published?'Published':'Unpublished')+'</small></div><div class="actions"><button class="mini" data-edit="'+esc(t.slug)+'">Edit</button><button class="mini warn" data-toggle="'+esc(t.slug)+'" data-published="'+(t.published?1:0)+'">'+(t.published?'Unpublish':'Publish')+'</button><button class="mini del" data-delete="'+esc(t.slug)+'">Delete</button></div></div>').join("");
+}
+async function loadAdmins(){
+  if(currentAdmin.role!=="owner")return;
+  const d=await api("admins");$("adminList").innerHTML=(d.admins||[]).map(a=>'<div class="item"><div class="itemicon">♙</div><div class="itembody"><strong>'+esc(a.username)+'</strong><small>'+esc(a.role)+' · '+new Date(a.created_at*1000).toLocaleDateString()+'</small></div><div class="actions">'+(a.id===currentAdmin.id?'<span class="hint">You</span>':'<button class="mini del" data-remove-admin="'+a.id+'">Remove</button>')+'</div></div>').join("")||'<div class="empty">No administrator accounts.</div>';
+}
+function resetEditor(){
+  editingSlug=null;$("editorTitle").textContent="Create a new tool";$("publishBtn").textContent="Publish tool now ↗";
+  ["toolName","toolSlug","toolDescription","toolHtml"].forEach(id=>$(id).value="");$("toolCategory").value="Utilities";$("toolIcon").value="🧰";$("editorMessage").textContent="";
+}
+function editTool(slug){
+  const t=tools.find(x=>x.slug===slug);if(!t)return;
+  editingSlug=slug;
+  api("tools").then(async d=>{
+    const response=await fetch("/api/admin/tools/"+encodeURIComponent(slug)+"/source",{credentials:"same-origin"});
+    if(response.status===404)throw new Error("This tool's HTML editor endpoint is not available.");
+    const source=await response.json();
+    $("toolName").value=t.name;$("toolSlug").value=t.slug;$("toolSlug").disabled=true;
+    $("toolDescription").value=t.description;$("toolCategory").value=t.category;$("toolIcon").value=t.icon;$("toolHtml").value=source.html;
+    $("editorTitle").textContent="Edit "+t.name;$("publishBtn").textContent="Save changes ↗";switchTab("editor");
+  }).catch(e=>message("editorMessage",e.message));
+}
+$("toolName").addEventListener("input",()=>{if(!editingSlug)$("toolSlug").value=slugify($("toolName").value);});
+$("newToolBtn").onclick=()=>{resetEditor();$("toolSlug").disabled=false;switchTab("editor");};
+$("cancelEdit").onclick=()=>{resetEditor();switchTab("tools");};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="admins"&&currentAdmin.role!=="owner")return;switchTab(b.dataset.tab);if(b.dataset.tab==="admins")loadAdmins();});
+$("toolList").addEventListener("click",async e=>{
+  const edit=e.target.closest("[data-edit]");const toggle=e.target.closest("[data-toggle]");const del=e.target.closest("[data-delete]");
+  try{
+    if(edit){editTool(edit.dataset.edit);return;}
+    if(toggle){const slug=toggle.dataset.toggle;await api("tools/"+encodeURIComponent(slug)+"/visibility",{method:"POST",body:JSON.stringify({published:toggle.dataset.published!=="1"})});await loadTools();await loadStats();}
+    if(del){const slug=del.dataset.delete;if(!confirm("Permanently delete this tool?"))return;await api("tools/"+encodeURIComponent(slug),{method:"DELETE"});await loadTools();await loadStats();}
+  }catch(err){alert(err.message);}
+});
+$("publishBtn").onclick=async()=>{
+  const body={name:$("toolName").value.trim(),slug:$("toolSlug").value.trim(),description:$("toolDescription").value.trim(),category:$("toolCategory").value,icon:$("toolIcon").value.trim()||"🧰",html:$("toolHtml").value};
+  if(!body.name||!body.slug||!body.description||!body.html.trim()){message("editorMessage","Complete all required fields.");return;}
+  $("publishBtn").disabled=true;
+  try{
+    if(editingSlug){delete body.slug;await api("tools/"+encodeURIComponent(editingSlug),{method:"PUT",body:JSON.stringify(body)});message("editorMessage","Changes saved successfully.",true);}
+    else{const result=await api("tools",{method:"POST",body:JSON.stringify(body)});message("editorMessage","Published! Your tool is live at "+result.url,true);resetEditor();}
+    await loadTools();await loadStats();
+  }catch(e){message("editorMessage",e.message);}
+  finally{$("publishBtn").disabled=false;}
+};
+$("addAdminBtn").onclick=async()=>{
+  const body={username:$("newAdminUsername").value.trim(),password:$("newAdminPassword").value,role:$("newAdminRole").value};
+  try{await api("admins",{method:"POST",body:JSON.stringify(body)});$("newAdminUsername").value="";$("newAdminPassword").value="";message("adminMessage","Administrator account created. Share its login details securely.",true);await loadAdmins();await loadStats();}
+  catch(e){message("adminMessage",e.message);}
+};
+$("adminList").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-remove-admin]");if(!btn)return;
+  if(!confirm("Remove this administrator and revoke their sessions?"))return;
+  try{await api("admins/"+btn.dataset.removeAdmin,{method:"DELETE"});await loadAdmins();await loadStats();}
+  catch(err){message("adminMessage",err.message);}
+});
+$("loginBtn").onclick=async()=>{
+  try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value.trim(),password:$("loginPassword").value})});currentAdmin=d.admin;await showDashboard();}
+  catch(e){message("authMessage",e.message);}
+};
+$("setupBtn").onclick=async()=>{
+  try{const d=await api("setup",{method:"POST",body:JSON.stringify({setupKey:$("setupKey").value,username:$("setupUsername").value.trim(),password:$("setupPassword").value})});message("authMessage",d.message,true);$("setupFields").classList.add("hidden");$("loginFields").classList.remove("hidden");$("setupNotice").classList.add("hidden");}
+  catch(e){message("authMessage",e.message);}
+};
+$("logoutBtn").onclick=async()=>{try{await api("logout",{method:"POST"});}catch{}location.reload();};
+async function init(){
+  try{const d=await api("me");currentAdmin=d.admin;await showDashboard();}
+  catch(e){
+    try{
+      const response=await fetch("/api/admin/setup-status"); 
+      if(response.ok){const d=await response.json();if(!d.initialized){$("setupNotice").classList.remove("hidden");$("setupFields").classList.remove("hidden");$("loginFields").classList.add("hidden");}}
+    }catch{}
+  }
+}
+init();
+})();
+</script>
+</body></html>
