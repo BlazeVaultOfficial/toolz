@@ -95,7 +95,7 @@ jobs:
                 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 70) continue;
                 const url = 'https://toolz.run.place/tools/' + slug + '/';
                 if (!sitemap.includes('<loc>' + url + '</loc>')) {
-                  const entry = '  <url>\\n    <loc>' + url + '</loc>\\n    <lastmod>' + today + '</lastmod>\\n    <changefreq>monthly</changefreq>\\n    <priority>0.7</priority>\\n  </url>\\n';
+                  const entry = '  <url>\n    <loc>' + url + '</loc>\n    <lastmod>' + today + '</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>\n';
                   sitemap = sitemap.replace('</urlset>', entry + '</urlset>');
                 }
               }
