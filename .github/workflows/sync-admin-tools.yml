@@ -97,7 +97,7 @@ jobs:
 
       - name: Commit generated pages
         run: |
-          if git diff --quiet -- tools; then
+          if [ -z "$(git status --porcelain -- tools)" ]; then
             echo "All tool pages are already up to date."
             exit 0
           fi
