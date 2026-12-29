@@ -399,6 +399,40 @@
       applyFilters();
     })();
   </script>
+
+<script>
+  // Hidden Admin Studio shortcut: tap the Toolz logo mark five times.
+  (() => {
+    let taps = 0;
+    let resetAt = 0;
+    const adminUrl = "/admin/";
+    document.querySelectorAll(".brand").forEach(brand => {
+      const mark = brand.querySelector(".brand-mark");
+      if (!mark) return;
+      mark.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const now = Date.now();
+        if (now > resetAt) taps = 0;
+        resetAt = now + 2500;
+        taps += 1;
+        if (taps >= 5) {
+          taps = 0;
+          if (window.confirm("Open Toolz Admin Studio?")) {
+            window.location.href = adminUrl;
+          }
+        }
+      });
+    });
+    document.addEventListener("keydown", event => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        window.location.href = adminUrl;
+      }
+    });
+  })();
+</script>
+
 <script src="/maintenance-return.js" defer></script>
 </body>
 </html>
