@@ -60,10 +60,10 @@ export async function getAdmin(request, env) {
 }
 
 export function sessionCookie(token, maxAge = 604800) {
-  return "tz_admin_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
+  return "tz_admin_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=" + maxAge;
 }
 
-export const clearCookie = "tz_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+export const clearCookie = "tz_admin_session=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0";
 
 export function validUsername(value) {
   return typeof value === "string" && /^[a-zA-Z0-9_.-]{3,32}$/.test(value);
