@@ -86,6 +86,22 @@ jobs:
               }
             }
 
+            const sitemapPath = 'sitemap.xml';
+            if (fs.existsSync(sitemapPath)) {
+              let sitemap = fs.readFileSync(sitemapPath, 'utf8');
+              const today = new Date().toISOString().slice(0, 10);
+              for (const tool of payload.tools) {
+                const slug = String(tool.slug || '');
+                if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 70) continue;
+                const url = 'https://toolz.run.place/tools/' + slug + '/';
+                if (!sitemap.includes('<loc>' + url + '</loc>')) {
+                  const entry = '  <url>\\n    <loc>' + url + '</loc>\\n    <lastmod>' + today + '</lastmod>\\n    <changefreq>monthly</changefreq>\\n    <priority>0.7</priority>\\n  </url>\\n';
+                  sitemap = sitemap.replace('</urlset>', entry + '</urlset>');
+                }
+              }
+              fs.writeFileSync(sitemapPath, sitemap, 'utf8');
+            }
+
             console.log('Tool page sync complete. ' + created + ' page(s) created or updated.');
           }
 
@@ -97,12 +113,12 @@ jobs:
 
       - name: Commit generated pages
         run: |
-          if [ -z "$(git status --porcelain -- tools)" ]; then
+          if [ -z "$(git status --porcelain -- tools sitemap.xml)" ]; then
             echo "All tool pages are already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools
+          git add tools sitemap.xml
           git commit -m "Sync published Admin Studio tool pages"
           git push
