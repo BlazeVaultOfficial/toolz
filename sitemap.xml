@@ -99,4 +99,10 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-    </urlset>
+      <url>
+    <loc>https://toolz.run.place/tools/json-formatter-validator/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>
