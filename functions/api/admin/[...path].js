@@ -83,7 +83,7 @@ export async function onRequest({ request, env }) {
 
   if (action === "tools" && method === "POST") {
     let body;
-    try { body = await readJson(request, 900000); } catch (e) { return fail(e.message, 413); }
+    try { body = await readJson(request, 1200000); } catch (e) { return fail(e.message, 413); }
     const name = String(body?.name || "").trim().slice(0, 90);
     const description = String(body?.description || "").trim().slice(0, 240);
     const category = String(body?.category || "Utilities").trim().slice(0, 40);
@@ -103,7 +103,7 @@ export async function onRequest({ request, env }) {
     const slug = parts[1];
     if (!validSlug(slug)) return fail("Invalid tool URL.");
     let body;
-    try { body = await readJson(request, 900000); } catch (e) { return fail(e.message, 413); }
+    try { body = await readJson(request, 1200000); } catch (e) { return fail(e.message, 413); }
     const name = String(body?.name || "").trim().slice(0, 90);
     const description = String(body?.description || "").trim().slice(0, 240);
     const category = String(body?.category || "Utilities").trim().slice(0, 40);
