@@ -62,10 +62,11 @@
 <script>
 (() => {
 "use strict";
+const API_BASE = "https://toolz-admin-api.lakninduk.workers.dev";
 const $ = id => document.getElementById(id);
 let currentAdmin = null, tools = [], editingSlug = null;
 async function api(path, options={}) {
-  const response = await fetch("/api/admin/" + path, { credentials:"same-origin", ...options, headers:{"Content-Type":"application/json", ...(options.headers||{})} });
+  const response = await fetch(API_BASE + "/api/admin/" + path, { credentials:"include", ...options, headers:{"Content-Type":"application/json", ...(options.headers||{})} });
   let data={}; try{data=await response.json()}catch{}
   if(!response.ok) throw new Error(data.error || "Request failed ("+response.status+").");
   return data;
@@ -107,7 +108,7 @@ function editTool(slug){
   const t=tools.find(x=>x.slug===slug);if(!t)return;
   editingSlug=slug;
   api("tools").then(async d=>{
-    const response=await fetch("/api/admin/tools/"+encodeURIComponent(slug)+"/source",{credentials:"same-origin"});
+    const response=await fetch(API_BASE + "/api/admin/tools/"+encodeURIComponent(slug)+"/source",{credentials:"include"});
     if(response.status===404)throw new Error("This tool's HTML editor endpoint is not available.");
     const source=await response.json();
     $("toolName").value=t.name;$("toolSlug").value=t.slug;$("toolSlug").disabled=true;
@@ -162,7 +163,7 @@ async function init(){
   try{const d=await api("me");currentAdmin=d.admin;await showDashboard();}
   catch(e){
     try{
-      const response=await fetch("/api/admin/setup-status"); 
+      const response=await fetch(API_BASE + "/api/setup-status", {credentials:"include"}); 
       if(response.ok){const d=await response.json();if(!d.initialized){$("setupNotice").classList.remove("hidden");$("setupFields").classList.remove("hidden");$("loginFields").classList.add("hidden");}}
     }catch{}
   }
