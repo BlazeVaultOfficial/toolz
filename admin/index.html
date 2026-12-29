@@ -85,7 +85,16 @@ async function showDashboard(){
   $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
-  await Promise.all([loadTools(),loadStats()]);
+  const results = await Promise.allSettled([loadTools(),loadStats()]);
+  if(results[0].status==="rejected"){
+    $("toolList").innerHTML='<div class="empty">Could not load tools: '+esc(results[0].reason?.message||"Unknown error")+'</div>';
+  }
+  if(results[1].status==="rejected"){
+    $("totalTools").textContent="!";
+    $("publishedTools").textContent="!";
+    $("adminCount").textContent="Stats unavailable";
+    console.error("Admin stats loading failed:",results[1].reason);
+  }
 }
 async function loadStats(){
   const d=await api("me");$("totalTools").textContent=d.stats.total;$("publishedTools").textContent=d.stats.published;
