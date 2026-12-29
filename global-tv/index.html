@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <link rel="canonical" href="https://toolz.run.place/global-tv.html">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Global TV — Free Live TV Channels | Toolz</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg-primary: #0b0d12;
+      --bg-secondary: #141821;
+      --bg-elevated: #1e2430;
+      --bg-hover: #2a3242;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent-orange: #f97316;
+      --accent-gold: #fbbf24;
+      --border-color: #262d3d;
+      --header-height: 56px;
+    }
+
+    body.light-theme {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-elevated: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-color: #e2e8f0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Notice Ticker */
+    .notice-ticker {
+      width: 100%;
+      background: linear-gradient(90deg, #141821, #26160c, #141821);
+      color: var(--accent-gold);
+      font-size: 12px;
+      line-height: 1.4;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border-color);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marqueeAnim 24s linear infinite;
+    }
+
+    @keyframes marqueeAnim {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+
+    /* YouTube Sticky Header */
+    .yt-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      height: var(--header-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background-color: var(--bg-primary);
+      border-bottom: 1px solid var(--border-color);
+      gap: 8px;
+    }
+
+    @media (min-width: 768px) {
+      .yt-header {
+        padding: 0 20px;
+        gap: 16px;
+      }
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 480px) {
+      .brand-logo {
+        font-size: 17px;
+      }
+    }
+
+    .brand-badge {
+      background: var(--accent-orange);
+      color: #fff;
+      width: 26px;
+      height: 19px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* YouTube Search Box */
+    .search-container {
+      flex: 1;
+      min-width: 0;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 36px;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent-orange);
+    }
+
+    .search-box input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      background: transparent;
+      border: none;
+      padding: 0 12px;
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    @media (min-width: 640px) {
+      .search-box input {
+        font-size: 14px;
+        padding: 0 16px;
+      }
+    }
+
+    .search-box button {
+      height: 100%;
+      background-color: var(--bg-elevated);
+      border: none;
+      border-left: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0 12px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .search-box button:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Left Navigation Drawer */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -260px;
+      width: 250px;
+      height: 100%;
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      z-index: 200;
+      padding: 16px;
+      transition: left 0.25s ease;
+    }
+
+    .side-drawer.open {
+      left: 0;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 150;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    .drawer-item:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    /* Main Watch Page Container */
+    .watch-container {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 32px;
+    }
+
+    @media (min-width: 1024px) {
+      .watch-container {
+        flex-direction: row;
+        align-items: flex-start;
+        padding: 20px 24px 40px;
+        gap: 24px;
+      }
+    }
+
+    /* Primary Column (Player + Info + Description) */
+    .primary-column {
+      width: 100%;
+      min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .primary-column {
+        flex: 1 1 65%;
+      }
+    }
+
+    /* Secondary Column (Filters + Channel Feed) */
+    .secondary-column {
+      width: 100%;
+      min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .secondary-column {
+        flex: 0 0 400px;
+        max-width: 420px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .secondary-column {
+        flex: 0 0 426px;
+      }
+    }
+
+    /* 16:9 Video Wrapper (Edge-to-edge on mobile, rounded on desktop) */
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #000;
+      overflow: hidden;
+    }
+
+    @media (min-width: 1024px) {
+      .video-wrapper {
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+      }
+    }
+
+    .video-wrapper video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .video-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, #181d29 0%, #07090d 100%);
+      color: #f3f4f6;
+    }
+
+    .play-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(249, 115, 22, 0.2);
+      border: 2px solid var(--accent-orange);
+      color: var(--accent-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .player-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--accent-gold);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Video Meta Section */
+    .video-details {
+      padding: 12px 14px 8px;
+    }
+
+    @media (min-width: 1024px) {
+      .video-details {
+        padding: 14px 0 0;
+      }
+    }
+
+    .video-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    @media (min-width: 768px) {
+      .video-title {
+        font-size: 20px;
+      }
+    }
+
+    .channel-action-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .channel-action-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .channel-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .channel-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .channel-info-text {
+      min-width: 0;
+    }
+
+    .channel-info-text .name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .channel-info-text .subs {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Horizontal Scrollable Action Pills */
+    .action-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
+    .action-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pill-group button {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .pill-group button:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .pill-divider {
+      width: 1px;
+      height: 18px;
+      background-color: var(--border-color);
+    }
+
+    .pill-btn {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 7px 13px;
+      border-radius: 18px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .pill-btn.primary {
+      background-color: var(--accent-orange);
+      border-color: var(--accent-orange);
+      color: #fff;
+    }
+
+    /* YouTube Description Box */
+    .description-box {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .description-box strong {
+      color: var(--text-primary);
+    }
+
+    .desc-extra {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .description-box.expanded .desc-extra {
+      display: block;
+    }
+
+    /* Clean Sponsored Banner */
+    .yt-ad-slot {
+      margin-top: 12px;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .ad-tag {
+      background: var(--bg-elevated);
+      color: var(--accent-gold);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Filter Chips Row */
+    .filters-wrapper {
+      padding: 8px 14px 12px;
+    }
+
+    @media (min-width: 1024px) {
+      .filters-wrapper {
+        padding: 0 0 12px;
+      }
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-controls::-webkit-scrollbar {
+      display: none;
+    }
+
+    .country-select {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-orange);
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chip:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .chip.active {
+      background-color: var(--accent-orange);
+      color: #fff;
+    }
+
+    /* Channel Grid - Clean Alignment for Mobile, Tablet, Desktop */
+    .channel-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding: 0 14px;
+    }
+
+    @media (min-width: 540px) {
+      .channel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 820px) {
+      .channel-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .channel-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 0;
+      }
+    }
+
+    .channel-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+      min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .channel-card {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 4px;
+      }
+    }
+
+    .channel-card:hover {
+      background-color: var(--bg-secondary);
+    }
+
+    .channel-card.playing {
+      background-color: var(--bg-elevated);
+      outline: 1px solid var(--accent-orange);
+      padding: 6px;
+    }
+
+    .thumb-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    @media (min-width: 1024px) {
+      .thumb-box {
+        width: 168px;
+        height: 94px;
+        flex-shrink: 0;
+        border-radius: 8px;
+      }
+    }
+
+    .thumb-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .fallback-logo {
+      font-weight: 800;
+      font-size: 15px;
+      color: #0f172a;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .live-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(220, 38, 38, 0.92);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-mini-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--bg-elevated);
+      color: var(--accent-orange);
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .card-mini-avatar {
+        display: none;
+      }
+    }
+
+    .card-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-text h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-text p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: capitalize;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .load-more-btn {
+      display: block;
+      width: calc(100% - 28px);
+      margin: 20px 14px 0;
+      height: 38px;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 19px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (min-width: 1024px) {
+      .load-more-btn {
+        width: 100%;
+        margin: 16px 0 0;
+      }
+    }
+
+    .load-more-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    /* Footer */
+    .yt-footer {
+      width: 100%;
+      text-align: center;
+      padding: 24px 16px;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .yt-footer a {
+      color: var(--accent-orange);
+      text-decoration: none;
+      margin: 0 8px;
+    }
+  
+/* GLOBAL TV EXPERIENCE REDESIGN */
+:root{
+ --bg-primary:#09090f;--bg-secondary:#11111a;--bg-elevated:#191923;--bg-hover:#242331;
+ --text-primary:#f7f5fa;--text-secondary:#a49bad;--accent-orange:#f59e0b;--accent-gold:#fbbf24;
+ --border-color:#30283a;--surface-soft:#14121b;--surface-glass:rgba(15,14,22,.88);
+ --accent-purple:#a855f7;--good:#34d399;--danger:#fb7185;
+}
+body.light-theme{
+ --bg-primary:#f4f5f9;--bg-secondary:#ffffff;--bg-elevated:#eef0f6;--bg-hover:#e5e7ef;
+ --text-primary:#171521;--text-secondary:#626174;--accent-orange:#c77708;--accent-gold:#9a650d;
+ --border-color:#dedce8;--surface-soft:#fff;--surface-glass:rgba(255,255,255,.9);
+ --accent-purple:#8542c8;--good:#087f5b;--danger:#c43c59;
+}
+html{scroll-behavior:smooth;background:var(--bg-primary)}
+body{background:var(--bg-primary);color:var(--text-primary);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+.notice-ticker{background:linear-gradient(90deg,#17111f,#2b1d12,#17111f);border-color:rgba(168,85,247,.22);font-size:11px}
+body.light-theme .notice-ticker{background:linear-gradient(90deg,#f4eafa,#fff4df,#f4eafa);color:#70450a}
+.yt-header{height:68px;padding:0 clamp(14px,3vw,36px);background:var(--surface-glass);border-bottom:1px solid var(--border-color);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);gap:18px}
+.header-left{gap:12px}
+.brand-logo{font-size:16px;font-weight:850;letter-spacing:-.6px}
+.brand-badge{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent-orange),#ffd36e);color:#17120a;font-size:13px}
+.brand-logo span:last-child{display:flex;align-items:center;gap:7px}
+.brand-logo span:last-child:after{content:"GLOBAL TV";font-size:9px;letter-spacing:1px;color:var(--text-secondary);font-weight:800;padding:4px 7px;border:1px solid var(--border-color);border-radius:6px}
+.icon-btn{border:1px solid var(--border-color);background:var(--bg-secondary);border-radius:10px;width:38px;height:38px;color:var(--text-primary)}
+.icon-btn:hover{border-color:var(--accent-orange);background:var(--bg-elevated)}
+.search-container{max-width:520px}
+.search-box{height:42px;border-radius:12px;background:var(--bg-secondary);border-color:var(--border-color)}
+.search-box input{font-size:13px}
+.search-box button{padding:0 15px;background:var(--bg-elevated);font-size:12px}
+.watch-container{max-width:1440px;padding:28px clamp(14px,3vw,36px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,390px);gap:24px;align-items:start}
+.primary-column,.secondary-column{min-width:0}
+.video-wrapper{border:1px solid var(--border-color);border-radius:18px;background:#050508;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
+.video-placeholder{background:radial-gradient(ellipse at 50% 45%,rgba(168,85,247,.2),transparent 48%),linear-gradient(145deg,#17131f,#08080d);color:#fff}
+.play-circle{width:62px;height:62px;border-radius:18px;background:rgba(245,158,11,.14);border-color:var(--accent-orange);font-size:23px}
+.player-badge{top:14px;left:14px;right:auto;background:rgba(9,9,15,.8);border:1px solid rgba(255,255,255,.12);border-radius:7px}
+.video-details{padding:20px 2px 0}
+.video-title{font-size:clamp(20px,2.3vw,27px);font-weight:850;letter-spacing:-.8px;margin-bottom:14px}
+.channel-action-row{align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border-color)}
+.channel-avatar{border-radius:12px;background:linear-gradient(135deg,var(--accent-orange),var(--accent-purple));color:#17120a}
+.channel-info-text .name{font-weight:800}
+.action-pills{flex-wrap:wrap;justify-content:flex-end}
+.pill-group,.pill-btn{border-radius:10px}
+.pill-group{background:var(--bg-elevated);border-color:var(--border-color)}
+.pill-group button{color:var(--text-primary);padding:9px 12px}
+.pill-btn{background:var(--bg-elevated);border-color:var(--border-color);padding:9px 12px;font-size:11px;font-weight:750}
+.pill-btn.primary{background:var(--accent-orange);color:#17120a;border-color:var(--accent-orange)}
+.description-box{margin-top:15px;padding:15px 16px;border-radius:13px;background:var(--bg-secondary);border-color:var(--border-color);line-height:1.75}
+.description-box strong{font-size:13px}
+.yt-ad-slot{border-radius:12px;background:var(--bg-secondary);border-color:var(--border-color);padding:12px 14px}
+.secondary-column{padding:17px;border:1px solid var(--border-color);border-radius:18px;background:var(--surface-soft);box-shadow:0 16px 44px rgba(0,0,0,.12)}
+.explorer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 1px 15px}
+.explorer-heading h2{font-size:17px;font-weight:850;letter-spacing:-.4px}
+.explorer-heading p{margin-top:4px;color:var(--text-secondary);font-size:11px;line-height:1.5}
+.explorer-count{white-space:nowrap;padding:5px 8px;border:1px solid var(--border-color);border-radius:8px;color:var(--text-secondary);font-size:10px;font-weight:800}
+.filters-wrapper{padding:0 0 14px}
+.filter-controls{display:flex;flex-wrap:wrap;overflow:visible;gap:7px}
+.country-select{width:100%;height:40px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-elevated);color:var(--text-primary);font-size:12px}
+.chip{height:31px;padding:0 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-elevated);color:var(--text-secondary);font-size:10px;font-weight:750}
+.chip.active{background:rgba(245,158,11,.15);border-color:var(--accent-orange);color:var(--accent-orange)}
+.channel-grid{padding:0;display:grid;grid-template-columns:1fr;gap:7px}
+.channel-card{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:11px;padding:8px;border:1px solid transparent;border-radius:12px}
+.channel-card:hover{background:var(--bg-elevated);border-color:var(--border-color)}
+.channel-card.playing{background:rgba(245,158,11,.09);border:1px solid var(--accent-orange);outline:0;padding:8px}
+.thumb-box{width:96px;height:58px;aspect-ratio:auto;padding:8px;border:1px solid var(--border-color);background:#fff;border-radius:9px}
+.card-mini-avatar{display:none}
+.card-text h4{font-size:12px;font-weight:800}
+.card-text p{font-size:10px;color:var(--text-secondary)}
+.live-badge{font-size:8px;bottom:4px;right:4px}
+.load-more-btn{width:100%;margin:13px 0 0;height:40px;border-radius:10px;background:var(--bg-elevated);border-color:var(--border-color);font-size:11px}
+.yt-footer{background:var(--bg-secondary);border-color:var(--border-color);padding:28px 16px;font-size:11px}
+.yt-footer a{font-weight:750}
+#themeToggle{font-size:16px}
+#themeToggle:focus-visible,.icon-btn:focus-visible,.chip:focus-visible,.pill-btn:focus-visible,.load-more-btn:focus-visible{outline:2px solid var(--accent-orange);outline-offset:3px}
+.channel-grid .empty-message{padding:24px 14px;border:1px dashed var(--border-color);border-radius:12px;color:var(--text-secondary);font-size:12px;text-align:center;line-height:1.7}
+.explorer-tools{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.explorer-tools button{flex:1;padding:8px 9px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-elevated);color:var(--text-secondary);font-size:10px;font-weight:750;cursor:pointer}
+.explorer-tools button:hover{border-color:var(--accent-orange);color:var(--text-primary)}
+#streamStatus{margin:0 0 12px;padding:9px 11px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-secondary);color:var(--text-secondary);font-size:10px;line-height:1.5}
+#streamStatus[data-state="error"]{border-color:rgba(251,113,133,.45);color:var(--danger)}
+#streamStatus[data-state="success"]{border-color:rgba(52,211,153,.35);color:var(--good)}
+body.light-theme .video-placeholder{background:radial-gradient(ellipse at 50% 45%,rgba(168,85,247,.16),transparent 48%),linear-gradient(145deg,#282333,#111019)}
+body.light-theme .description-box,body.light-theme .yt-ad-slot{background:var(--bg-secondary)}
+@media(max-width:1023px){
+ .watch-container{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}
+ .secondary-column{order:2}
+ .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .channel-card{grid-template-columns:90px minmax(0,1fr)}
+ .thumb-box{width:90px;height:55px}
+}
+@media(max-width:620px){
+ .yt-header{height:60px;padding:0 10px;gap:8px}
+ .brand-logo{font-size:13px;gap:5px}
+ .brand-logo span:last-child:after{display:none}
+ .brand-badge{width:29px;height:29px}
+ .header-left{gap:7px}
+ .search-container{max-width:none}
+ .search-box{height:36px}
+ .search-box input{font-size:11px;padding:0 9px}
+ .search-box button{padding:0 10px}
+ .icon-btn{width:34px;height:34px}
+ .watch-container{padding:14px 12px 32px;gap:15px}
+ .video-wrapper{border-radius:13px}
+ .video-details{padding:14px 2px 0}
+ .video-title{font-size:20px}
+ .channel-action-row{align-items:flex-start}
+ .action-pills{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;max-width:100%}
+ .secondary-column{padding:13px;border-radius:14px}
+ .channel-grid{grid-template-columns:1fr}
+ .channel-card{grid-template-columns:100px minmax(0,1fr)}
+ .thumb-box{width:100px;height:61px}
+}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none;padding-left:12px}}
+
+  </style>
+  <link rel="stylesheet" href="/toolz-architecture.css?v=2">
+</head>
+<body>
+
+  <!-- Notice Ticker -->
+  <div class="notice-ticker">
+    <div class="marquee-track">
+      ⚡ Important Notice: Please use Full Screen TV mode for the best experience. Some devices may experience performance issues otherwise. &nbsp;&nbsp;&nbsp;&nbsp; ⚠ Notice: Some channels may temporarily not be working due to server maintenance.
+    </div>
+  </div>
+
+  <!-- Slide-out Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <nav class="side-drawer" id="sideDrawer">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <span class="brand-logo"><span class="brand-badge">▶</span> toolz.run.place</span>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="Close menu">✕</button>
+    </div>
+    <a href="/" class="drawer-item">🏠 Home</a>
+    <a href="#explore" class="drawer-item" onclick="closeDrawer()">📺 Global TV</a>
+    <a href="#aboutBox" class="drawer-item" onclick="closeDrawer()">ℹ️ About & Privacy</a>
+    <a href="/contacts.html" class="drawer-item">✉️ Contact</a>
+  </nav>
+
+  <!-- YouTube Header -->
+  <header class="yt-header">
+    <div class="header-left">
+      <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
+      <a href="/" class="brand-logo">
+        <span class="brand-badge">▶</span>
+        <span>toolz.run.place</span>
+      </a>
+    </div>
+
+    <div class="search-container">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search channels..." autocomplete="off" />
+        <button id="searchBtn" title="Search" aria-label="Search">🔍</button>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button class="icon-btn" id="themeToggle" title="Switch to light theme" aria-label="Switch to light theme" aria-pressed="false">☀</button>
+    </div>
+  </header>
+
+  <!-- Main YouTube Watch Container -->
+  <main class="watch-container">
+    <!-- Left / Top Primary Column -->
+    <section class="primary-column">
+      <div class="video-wrapper" id="playerContainer">
+        <span class="player-badge">TOOLZ • FREE TV</span>
+        <video id="tvPlayer" controls playsinline></video>
+        <div class="video-placeholder" id="playerPlaceholder">
+          <div class="play-circle">▶</div>
+          <h3 style="font-size:16px; font-weight:600;">Your next channel is waiting</h3>
+          <p style="color: #9ca3af; font-size: 13px; margin-top: 6px;">
+            Select any channel card below to start playback
+          </p>
+        </div>
+      </div>
+
+      <div class="video-details">
+        <h1 class="video-title" id="currentChannelTitle">No channel selected</h1>
+
+        <div class="channel-action-row">
+          <div class="channel-profile">
+            <div class="channel-avatar" id="channelAvatar">TV</div>
+            <div class="channel-info-text">
+              <div class="name" id="channelSubTitle">Global TV • Free TV Streams</div>
+              <div class="subs" id="playlistCount">Loading channels...</div>
+            </div>
+          </div>
+
+          <div class="action-pills">
+            <div class="pill-group">
+              <button id="likeBtn" title="Like stream" aria-pressed="false">👍 <span>Like</span></button>
+              <span class="pill-divider"></span>
+              <button id="dislikeBtn" title="Not interested" aria-pressed="false">👎</button>
+            </div>
+            <button class="pill-btn primary" id="fullscreenBtn">⛶ Full Screen TV</button>
+            <button class="pill-btn" id="reloadStreamBtn">↻ Reload</button>
+            <button class="pill-btn" id="shareBtn">↗ Share</button>
+          </div>
+        </div>
+
+        <div class="description-box" id="aboutBox" onclick="this.classList.toggle('expanded')">
+          <strong>Global TV • Live IPTV Streams</strong> <span style="color:var(--accent-orange); font-weight:600;">...more</span><br />
+          Discover live TV streams from around the world. Choose a country, explore categories, or search for a channel.
+          <div class="desc-extra">
+            Stream availability depends on the original broadcaster and your location. Channel names, logos, and stream availability are supplied by third-party playlist sources and may change without notice. Global TV does not host the stream files. Please use streams only where you have the right to access them.
+          </div>
+        </div>
+
+        <div class="yt-ad-slot">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span class="ad-tag">AD</span>
+            <span style="color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Support Free Live TV on Toolz</span>
+          </div>
+          <span style="color:var(--accent-orange); font-weight:700; flex-shrink:0;">TOOLZ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Bottom Secondary Column -->
+    <aside class="secondary-column" id="explore">
+      <div class="explorer-heading"><div><h2>Explore channels</h2><p>Choose a country, filter by category, or search by channel name.</p></div><span class="explorer-count" id="explorerCount">LIVE TV</span></div>
+      <div id="streamStatus" role="status" aria-live="polite" data-state="info">Choose a channel to begin watching.</div>
+      <div class="explorer-tools"><button type="button" id="refreshChannelsBtn">↻ Refresh list</button><button type="button" id="clearFiltersBtn">✕ Clear filters</button></div>
+      <div class="filters-wrapper">
+        <div class="filter-controls" id="categoryChips">
+          <select class="country-select" id="countrySelect" title="Choose country">
+            <option value="lk" selected>🇱🇰 Sri Lanka</option>
+            <option value="in">🇮🇳 India</option>
+            <option value="us">🇺🇸 United States</option>
+            <option value="gb">🇬🇧 United Kingdom</option>
+            <option value="all">🌐 All countries</option>
+          </select>
+
+          <button class="chip active" data-category="all">All</button>
+          <button class="chip" data-category="news">News</button>
+          <button class="chip" data-category="sports">Sports</button>
+          <button class="chip" data-category="movies">Movies</button>
+          <button class="chip" data-category="entertainment">Entertainment</button>
+          <button class="chip" data-category="kids">Kids</button>
+          <button class="chip" data-category="music">Music</button>
+          <button class="chip" data-category="documentary">Documentary</button>
+          <button class="chip" data-category="education">Education</button>
+          <button class="chip" data-category="religious">Religious</button>
+        </div>
+      </div>
+
+      <div class="channel-grid" id="channelGrid"></div>
+
+      <button class="load-more-btn" id="loadMoreBtn" style="display:none;">Load more channels</button>
+    </aside>
+  </main>
+
+  <footer class="yt-footer">
+    <div style="margin-bottom: 8px;">
+      <a href="/">Home</a> · <a href="/contacts/">Contact</a>
+    </div>
+    © 2026 toolz.run.place · Made by Prabhasha Laknindu · Private & Free
+  </footer>
+
+  <script>
+    const PLAYLIST_URLS = {
+      lk: 'https://iptv-org.github.io/iptv/countries/lk.m3u',
+      in: 'https://iptv-org.github.io/iptv/countries/in.m3u',
+      us: 'https://iptv-org.github.io/iptv/countries/us.m3u',
+      gb: 'https://iptv-org.github.io/iptv/countries/gb.m3u',
+      all: 'https://iptv-org.github.io/iptv/index.m3u'
+    };
+
+    let allChannels = [];
+    let filteredChannels = [];
+    let visibleCount = 24;
+    const PAGE_SIZE = 24;
+    let currentCategory = 'all';
+    let currentStreamUrl = '';
+    let hls = null;
+
+    const videoEl = document.getElementById('tvPlayer');
+    const placeholderEl = document.getElementById('playerPlaceholder');
+    const channelGrid = document.getElementById('channelGrid');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const playlistCountEl = document.getElementById('playlistCount');
+    const titleEl = document.getElementById('currentChannelTitle');
+    const subTitleEl = document.getElementById('channelSubTitle');
+    const avatarEl = document.getElementById('channelAvatar');
+
+    function parseM3U(m3uText) {
+      const lines = m3uText.split('\n');
+      const channels = [];
+      let current = null;
+
+      for (let line of lines) {
+        line = line.trim();
+        if (line.startsWith('#EXTINF:')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+          const groupMatch = line.match(/group-title="([^"]*)"/);
+          const nameParts = line.split(',');
+          const name = nameParts[nameParts.length - 1].trim() || 'Unknown Channel';
+
+          current = {
+            name: name,
+            logo: logoMatch ? logoMatch[1] : '',
+            category: groupMatch ? groupMatch[1].toLowerCase() : 'general',
+            url: ''
+          };
+        } else if (line && !line.startsWith('#') && current) {
+          current.url = line;
+          channels.push(current);
+          current = null;
+        }
+      }
+      return channels;
+    }
+
+    const streamStatus = document.getElementById('streamStatus');
+    const explorerCount = document.getElementById('explorerCount');
+    function setStatus(message, state = 'info') {
+      streamStatus.textContent = message;
+      streamStatus.dataset.state = state;
+    }
+    async function loadPlaylist(countryCode) {
+      playlistCountEl.textContent = 'Loading channel list…';
+      explorerCount.textContent = 'LOADING';
+      setStatus('Loading channels for the selected country…');
+      channelGrid.innerHTML = '<p class="empty-message">Loading channels…</p>';
+      loadMoreBtn.style.display = 'none';
+
+      try {
+        const res = await fetch(PLAYLIST_URLS[countryCode]);
+        const text = await res.text();
+        if (!res.ok) throw new Error('Playlist request failed: ' + res.status);
+        allChannels = parseM3U(text);
+        applyFilters();
+        setStatus('Channel list loaded. Streams are provided by their original broadcasters and may vary by region.', 'success');
+      } catch (err) {
+        allChannels = [];
+        filteredChannels = [];
+        playlistCountEl.textContent = 'Could not load channel list';
+        explorerCount.textContent = 'OFFLINE';
+        channelGrid.innerHTML = '<p class="empty-message">We could not load this channel list. Check your connection and try Refresh list.</p>';
+        loadMoreBtn.style.display = 'none';
+        setStatus('Unable to load the playlist. Please check your connection and retry.', 'error');
+      }
+    }
+
+    function applyFilters() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      filteredChannels = allChannels.filter(ch => {
+        const matchesSearch = ch.name.toLowerCase().includes(query);
+        const matchesCat = currentCategory === 'all' || ch.category.includes(currentCategory);
+        return matchesSearch && matchesCat;
+      });
+
+      visibleCount = PAGE_SIZE;
+      playlistCountEl.textContent = `${filteredChannels.length.toLocaleString()} channels available`;
+      explorerCount.textContent = filteredChannels.length.toLocaleString() + ' CHANNELS';
+      renderChannels();
+    }
+
+    function renderChannels() {
+      channelGrid.innerHTML = '';
+      const slice = filteredChannels.slice(0, visibleCount);
+
+      if (slice.length === 0) {
+        channelGrid.innerHTML = '<p class="empty-message">No channels match these filters.<br>Try another category or clear your search.</p>';
+        loadMoreBtn.style.display = 'none';
+        return;
+      }
+
+      slice.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'channel-card' + (ch.url === currentStreamUrl ? ' playing' : '');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', 'Play ' + ch.name);
+        card.onclick = () => playChannel(ch, card);
+        card.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); playChannel(ch, card); } };
+
+        const thumbHtml = ch.logo
+          ? `<img src="${ch.logo}" alt="${ch.name}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><span class="fallback-logo" style="display:none;">${ch.name.slice(0, 14)}</span>`
+          : `<span class="fallback-logo">${ch.name.slice(0, 14)}</span>`;
+
+        const initials = ch.name.slice(0, 2).toUpperCase();
+
+        card.innerHTML = `
+          <div class="thumb-box">
+            ${thumbHtml}
+            <span class="live-badge">LIVE</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-mini-avatar">${initials}</div>
+            <div class="card-text">
+              <h4>${ch.name}</h4>
+              <p>${ch.category || 'Live TV'} • Free Stream</p>
+            </div>
+          </div>
+        `;
+        channelGrid.appendChild(card);
+      });
+
+      loadMoreBtn.style.display = visibleCount < filteredChannels.length ? 'block' : 'none';
+    }
+
+    function playChannel(channel, cardEl) {
+      currentStreamUrl = channel.url;
+      setStatus('Connecting to ' + channel.name + '…');
+      placeholderEl.style.display = 'none';
+      videoEl.style.display = 'block';
+
+      titleEl.textContent = channel.name;
+      subTitleEl.textContent = `${channel.category.toUpperCase()} • Live Stream`;
+      avatarEl.textContent = channel.name.slice(0, 2).toUpperCase();
+
+      document.querySelectorAll('.channel-card').forEach(c => c.classList.remove('playing'));
+      if (cardEl) cardEl.classList.add('playing');
+
+      if (hls) {
+        hls.destroy();
+      }
+
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(channel.url);
+        hls.attachMedia(videoEl);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setStatus('Now playing: ' + channel.name, 'success');
+          videoEl.play().catch(() => setStatus('Press Play to start ' + channel.name + '.', 'info'));
+        });
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data && data.fatal) setStatus('This stream could not be played here. It may be offline, restricted, or unsupported.', 'error');
+        });
+      } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+        videoEl.src = channel.url;
+        videoEl.play().then(() => setStatus('Now playing: ' + channel.name, 'success')).catch(() => setStatus('Press Play to start ' + channel.name + '.', 'info'));
+      } else {
+        setStatus('This browser does not support the required live stream format.', 'error');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('countrySelect').addEventListener('change', (e) => {
+      loadPlaylist(e.target.value);
+    });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentCategory = chip.dataset.category;
+        applyFilters();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('searchBtn').addEventListener('click', applyFilters);
+    document.getElementById('searchInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') applyFilters();
+    });
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('countrySelect').value = 'lk';
+      currentCategory = 'all';
+      document.querySelectorAll('.chip').forEach(chip => chip.classList.toggle('active', chip.dataset.category === 'all'));
+      loadPlaylist('lk');
+    });
+    document.getElementById('refreshChannelsBtn').addEventListener('click', () => loadPlaylist(document.getElementById('countrySelect').value));
+
+    loadMoreBtn.addEventListener('click', () => {
+      visibleCount += PAGE_SIZE;
+      renderChannels();
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      const target = videoEl.style.display === 'block' ? videoEl : document.getElementById('playerContainer');
+      if (target.requestFullscreen) target.requestFullscreen();
+      else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+    });
+
+    document.getElementById('reloadStreamBtn').addEventListener('click', () => {
+      if (currentStreamUrl) {
+        const activeCh = allChannels.find(c => c.url === currentStreamUrl);
+        if (activeCh) playChannel(activeCh);
+        else setStatus('Select a channel again to reconnect.', 'info');
+      } else {
+        setStatus('Choose a channel before using Reload.', 'info');
+      }
+    });
+    videoEl.addEventListener('error', () => {
+      setStatus('Playback error. The broadcaster stream may be offline, geo-restricted, or unsupported.', 'error');
+    });
+
+    function setReaction(activeId, inactiveId) {
+      const active = document.getElementById(activeId);
+      const inactive = document.getElementById(inactiveId);
+      const next = active.getAttribute('aria-pressed') !== 'true';
+      [active, inactive].forEach(btn => { btn.setAttribute('aria-pressed', 'false'); btn.style.color = ''; });
+      if (next) { active.setAttribute('aria-pressed', 'true'); active.style.color = 'var(--accent-orange)'; }
+    }
+    document.getElementById('likeBtn').addEventListener('click', () => setReaction('likeBtn', 'dislikeBtn'));
+    document.getElementById('dislikeBtn').addEventListener('click', () => setReaction('dislikeBtn', 'likeBtn'));
+
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      if (navigator.share) {
+        navigator.share({
+          title: titleEl.textContent || 'Global TV | Toolz',
+          url: window.location.href
+        }).catch(() => {});
+      } else {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(window.location.href).then(() => setStatus('Page link copied to clipboard.', 'success')).catch(() => setStatus('Copy is unavailable in this browser. Copy the page address from your browser bar.', 'error'));
+        } else {
+          setStatus('Copy is unavailable in this browser. Copy the page address from your browser bar.', 'error');
+        }
+      }
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+    function applyTheme(theme) {
+      const light = theme === 'light';
+      document.body.classList.toggle('light-theme', light);
+      themeToggle.textContent = light ? '☾' : '☀';
+      themeToggle.title = light ? 'Switch to dark theme' : 'Switch to light theme';
+      themeToggle.setAttribute('aria-label', themeToggle.title);
+      themeToggle.setAttribute('aria-pressed', String(light));
+      try { localStorage.setItem('toolz-global-tv-theme', theme); } catch (err) {}
+    }
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('toolz-global-tv-theme') || 'dark'; } catch (err) {}
+    applyTheme(savedTheme);
+    themeToggle.addEventListener('click', () => {
+      applyTheme(document.body.classList.contains('light-theme') ? 'dark' : 'light');
+    });
+
+    const drawer = document.getElementById('sideDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+    });
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    loadPlaylist('lk');
+  </script>
+</body>
+</html>

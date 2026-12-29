@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/">
+  <link rel="canonical" href="https://toolz.run.place/mp4mp3.html">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MP4 to MP3 Converter - Free | toolz.run.place</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- FIXED FFMPEG VERSION - NO WORKER ERROR -->
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.8/dist/ffmpeg.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,sans-serif}
+body{background:#08080d;color:#fff}
+a{color:inherit;text-decoration:none}
+.top{position:sticky;top:0;z-index:99;background:rgba(8,8,13,0.95);backdrop-filter:blur(16px);border-bottom:1px solid #19192a}
+.nav{max-width:1280px;margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:22px}.logo span{color:#8b5cf6}
+.btn{padding:9px 16px;border-radius:100px;font-size:12.5px;font-weight:700;border:1px solid #22223a;background:#12121e;color:#a1a1b5}
+.btn.primary{background:#fff;color:#000}
+.ad{max-width:1000px;margin:14px auto;padding:0 24px}
+.ad-inner{background:#0e0e17;border:1px dashed #26263e;border-radius:14px;height:90px;display:grid;place-items:center;color:#3f3f5a;font-size:11px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 24px}
+.breadcrumb{color:#52525b;font-size:12px;margin:10px 0 20px}.breadcrumb b{color:#fff}
+.tool-box{background:#12121d;border:1px solid #1e1e32;border-radius:24px;padding:28px}
+.tool-head{text-align:center;margin-bottom:24px}
+.tool-head h1{font-size:36px;font-weight:800}
+.tool-head p{color:#71717a;margin-top:8px;font-size:14px}
+.drop{border:2px dashed #2a2a4a;background:#0e0e17;border-radius:18px;padding:40px 20px;text-align:center;cursor:pointer;transition:0.2s}
+.drop:hover{border-color:#8b5cf6;background:#141425}
+.drop.drag{border-color:#8b5cf6;background:#1a1a35}
+.drop input{display:none}
+.status{display:none;margin-top:20px;background:#0e0e17;border-radius:14px;padding:16px;border:1px solid #1e1e32;text-align:center}
+.progress{height:8px;background:#1e1e32;border-radius:100px;overflow:hidden;margin-top:12px}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,#8b5cf6,#ec4899);transition:0.3s}
+.preview{display:none;margin-top:20px;background:#0e0e17;border:1px solid #1e1e32;border-radius:16px;padding:20px;text-align:center}
+.btn-main{padding:12px 22px;border-radius:100px;font-weight:800;border:none;cursor:pointer;background:#fff;color:#000;margin-top:12px}
+.btn-sec{padding:12px 22px;border-radius:100px;font-weight:700;border:1px solid #26263e;background:#12121e;color:#fff;cursor:pointer;margin-top:12px}
+.footer{background:#0b0b12;border-top:1px solid #181828;margin-top:40px}
+.foot-grid{max-width:1280px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:1.6fr 1fr 1.2fr;gap:24px}
+.foot h4{font-size:12px;color:#a1a1b5;margin-bottom:12px;text-transform:uppercase}
+.foot p{font-size:13px;color:#6b7280;line-height:1.7}
+.copy{border-top:1px solid #181828;max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;color:#3f3f55;font-size:12px}
+@media(max-width:700px){.tool-head h1{font-size:28px}}
+</style>
+  <link rel="stylesheet" href="/toolz-architecture.css">
+</head>
+<body>
+
+<div class="top"><div class="nav">
+<a href="index.html" class="logo">toolz<span>.run.place</span></a>
+<div style="display:flex;gap:8px"><a href="index.html" class="btn">Home</a><a href="index.html#tools" class="btn primary">All Tools</a></div>
+</div></div>
+
+<div class="ad"><div class="ad-inner">TOP AD SPACE - 728x90</div></div>
+
+<div class="wrap">
+<div class="breadcrumb"><a href="index.html">Home</a> / Media Tools / <b>MP4 to MP3</b></div>
+<div class="tool-box">
+<div class="tool-head"><h1>🎵 MP4 to MP3 Converter</h1><p>Extract MP3 from video - 100% offline. Fixed & working!</p></div>
+
+<div class="drop" id="drop">
+<input type="file" id="file" accept="video/*">
+<div style="font-size:42px">🎬</div>
+<h3 style="margin:10px 0 6px">Drop MP4 video here or click to browse</h3>
+<p style="color:#52525b;font-size:12px">MP4, MOV, MKV, WEBM - Max 500MB - Works on toolz.run.place</p>
+</div>
+
+<div class="status" id="status">
+<div id="statusText">Loading converter...</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+
+<div class="preview" id="preview">
+<div style="font-size:40px">🎧</div>
+<h3 id="fileName"></h3>
+<p id="fileInfo" style="color:#6b7280;font-size:13px"></p>
+<audio id="audio" controls style="width:100%;margin-top:16px"></audio>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+<button class="btn-main" id="download">⬇️ Download MP3</button>
+<button class="btn-sec" onclick="location.reload()">🔄 New File</button>
+</div>
+</div>
+
+</div>
+</div>
+
+<div class="ad"><div class="ad-inner">BOTTOM AD SPACE - 728x90</div></div>
+
+<div class="footer">
+<div class="foot-grid">
+<div class="foot"><h4>About</h4><p>Uses FFmpeg in browser. No upload. Fixed version works on www.toolz.run.place without Worker error.</p></div>
+<div class="foot"><h4>Creator</h4><p><b style="color:#fff">Prabhasha Laknindu Kulathunga</b><br>📍 Southern Province, Sri Lanka<br>📧 lakninduk@gmail.com</p></div>
+<div class="foot"><h4>Legal</h4><p>© 2026 toolz.run.place</p></div>
+</div>
+<div class="copy"><span>© 2026 toolz.run.place</span><span><a href="index.html" style="text-decoration:underline;color:#71717a">Home</a></span></div>
+</div>
+
+<script>
+const { createFFmpeg, fetchFile } = FFmpeg;
+const ffmpeg = createFFmpeg({
+  log: true,
+  corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js',
+  mainName: 'main',
+  // This fixes the Worker error on your domain
+});
+
+let convertedBlob = null;
+const drop=document.getElementById('drop'), fileInput=document.getElementById('file'), statusBox=document.getElementById('status'), statusText=document.getElementById('statusText'), bar=document.getElementById('bar'), preview=document.getElementById('preview');
+
+drop.addEventListener('click',()=>fileInput.click());
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');if(e.dataTransfer.files[0]) handle(e.dataTransfer.files[0])});
+fileInput.addEventListener('change',()=>{if(fileInput.files[0]) handle(fileInput.files[0])});
+
+ffmpeg.setProgress(({ratio})=>{
+  bar.style.width = (ratio*100)+'%';
+  statusText.textContent = 'Converting... ' + Math.round(ratio*100)+'%';
+});
+
+async function handle(file){
+  document.getElementById('fileName').textContent=file.name;
+  document.getElementById('fileInfo').textContent=(file.size/1024/1024).toFixed(2)+' MB';
+  statusBox.style.display='block';
+  statusText.textContent='Loading engine... first time 10-15 sec';
+  bar.style.width='10%';
+
+  if(!ffmpeg.isLoaded()){
+    await ffmpeg.load();
+  }
+  bar.style.width='30%';
+  statusText.textContent='Converting to MP3...';
+
+  ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
+  await ffmpeg.run('-i','input.mp4','-vn','-b:a','192k','-y','output.mp3');
+
+  const data = ffmpeg.FS('readFile','output.mp3');
+  convertedBlob = new Blob([data.buffer],{type:'audio/mpeg'});
+  const url = URL.createObjectURL(convertedBlob);
+
+  const audio=document.getElementById('audio');
+  audio.src=url;
+  preview.style.display='block';
+  statusBox.style.display='none';
+
+  document.getElementById('download').onclick=()=>{
+    const a=document.createElement('a'); a.href=url; a.download=file.name.replace(/\.[^/.]+$/,'')+'.mp3'; a.click();
+  };
+}
+</script>
+</body>
+</html>
