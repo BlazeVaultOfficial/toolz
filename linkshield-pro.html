@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080811">
+<meta name="color-scheme" content="dark">
+<title>LinkShield Pro | URL Safety & Domain Security Checker - Toolz</title>
+<meta name="description" content="Check suspicious links with LinkShield Pro by Toolz. Analyze URL warning signs, DNS records, domain registration data and HTTPS usage in a fast, mobile-friendly security report.">
+<meta name="keywords" content="URL checker, link safety checker, suspicious link analyzer, domain security checker, DNS lookup, RDAP lookup, phishing awareness, HTTPS checker, Toolz LinkShield">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="author" content="Toolz">
+<link rel="canonical" href="https://toolz.run.place/linkshield-pro.html">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://dns.google">
+<link rel="preconnect" href="https://rdap.org">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Toolz">
+<meta property="og:title" content="LinkShield Pro | URL Safety & Domain Security Checker">
+<meta property="og:description" content="Inspect URL structure, DNS records, domain registration signals and HTTPS usage with a fast, transparent security analysis.">
+<meta property="og:url" content="https://toolz.run.place/linkshield-pro.html">
+<meta property="og:image" content="https://toolz.run.place/android-chrome-512x512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LinkShield Pro | Toolz">
+<meta name="twitter:description" content="A fast, transparent URL and domain signal checker.">
+<meta name="twitter:image" content="https://toolz.run.place/android-chrome-512x512.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LinkShield Pro","applicationCategory":"SecurityApplication","operatingSystem":"Any modern web browser","url":"https://toolz.run.place/linkshield-pro.html","description":"A browser-based URL and domain analysis tool that checks URL structure, DNS records, domain registration signals and HTTPS usage. It is an informational screening tool, not a malware verdict.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Toolz","url":"https://toolz.run.place/"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Toolz","item":"https://toolz.run.place/"},{"@type":"ListItem","position":2,"name":"LinkShield Pro","item":"https://toolz.run.place/linkshield-pro.html"}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does LinkShield Pro guarantee that a link is safe?","acceptedAnswer":{"@type":"Answer","text":"No. It checks URL structure, DNS and available registration signals. It does not replace a dedicated, continuously updated phishing and malware reputation service."}},{"@type":"Question","name":"Does LinkShield Pro open the website I submit?","acceptedAnswer":{"@type":"Answer","text":"No. The tool does not visit the submitted website. It checks DNS and public domain registration information using external lookup services."}},{"@type":"Question","name":"What information is sent to lookup providers?","acceptedAnswer":{"@type":"Answer","text":"When a scan is started, the domain name is sent to Google Public DNS and RDAP.org for DNS and registration lookups. The full URL is analyzed locally in the browser."}},{"@type":"Question","name":"Can it detect every phishing or malware website?","acceptedAnswer":{"@type":"Answer","text":"No. The tool provides warning signals and cannot identify every malicious website. A lack of warnings is not proof of safety."}}]}
+</script>
+<style>
+:root{color-scheme:dark;--bg:#080811;--panel:#10101b;--panel2:#151525;--line:#292941;--muted:#9b9bb4;--text:#f5f4ff;--cyan:#42e8f5;--violet:#b56cff;--pink:#ff4fb8;--amber:#ffbd59;--green:#5ee6a8;--red:#ff6688}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-width:320px}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 12% 0%,rgba(181,108,255,.12),transparent 34%),radial-gradient(ellipse at 88% 12%,rgba(66,232,245,.09),transparent 30%)}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+.top{height:64px;position:sticky;top:0;z-index:10;background:rgba(8,8,17,.91);border-bottom:1px solid rgba(181,108,255,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav{max-width:1160px;height:100%;margin:auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:.2px}
+.mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;color:#071016;background:linear-gradient(135deg,var(--cyan),var(--violet));box-shadow:0 0 22px #42e8f533;font-size:18px}
+.brand span:last-child{font-size:16px}.brand b{color:var(--cyan)}
+.back{font-size:12px;font-weight:800;color:#c7c5dc;padding:8px 12px;border:1px solid var(--line);border-radius:9px}
+.back:hover{border-color:var(--cyan);color:var(--cyan)}
+.wrap{width:min(100% - 32px,1040px);margin:auto}
+.hero{text-align:center;padding:58px 0 28px}
+.kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid #3b3157;border-radius:999px;padding:6px 11px;color:#d2b7ff;background:#171225;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+h1{font-size:clamp(36px,7vw,66px);line-height:1.02;letter-spacing:-2.8px;margin:18px 0 12px;font-weight:1000}
+h1 span{background:linear-gradient(100deg,var(--cyan),#a88cff 56%,var(--pink));background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero p{max-width:670px;margin:0 auto;color:var(--muted);font-size:14px}
+.shell{border:1px solid #383451;border-radius:20px;background:linear-gradient(145deg,rgba(20,18,34,.97),rgba(13,14,25,.98));box-shadow:0 22px 70px #0007,0 0 0 1px #42e8f50a;overflow:hidden}
+.scan-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.scan-head strong{font-size:12px;letter-spacing:1.3px;color:#c9c5e3}
+.live{font-size:9px;color:var(--green);font-weight:900;letter-spacing:1px}
+.scan-body{padding:22px}
+.label{display:block;color:#b7b3d0;font-size:11px;font-weight:850;margin-bottom:8px;letter-spacing:.4px}
+.input-row{display:flex;gap:9px}
+.url-input{min-width:0;flex:1;height:54px;padding:0 15px;color:#fff;background:#090b15;border:1px solid #3b3859;border-radius:11px;outline:0}
+.url-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #42e8f51a}
+.url-input::placeholder{color:#686982}
+.scan-btn{border:0;border-radius:11px;padding:0 20px;background:linear-gradient(110deg,#42e8f5,#a78bfa);color:#091018;font-size:12px;font-weight:950;cursor:pointer;white-space:nowrap;box-shadow:0 7px 25px #42e8f522}
+.scan-btn:disabled{opacity:.55;cursor:wait}
+.hint{font-size:10px;color:#85849f;margin:9px 0 0}
+.privacy-note{margin-top:15px;padding:11px 13px;border:1px solid #3a3351;border-radius:10px;background:#151325;color:#a8a5bf;font-size:10px;line-height:1.65}
+.privacy-note b{color:#d9d3f3}
+.status{display:none;margin-top:16px;padding:11px 13px;border-radius:10px;background:#0b1220;border:1px solid #24414d;color:#9debf0;font-size:11px}
+.results{display:none;padding:0 22px 22px}
+.overview{display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:15px;background:#0c0d19}
+.score-ring{width:132px;height:132px;margin:auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0deg,#25253c 0deg);position:relative}
+.score-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#0c0d19;border:1px solid #292941}
+.score-inner{z-index:1;text-align:center}.score-num{font-size:34px;font-weight:1000;line-height:1.1}.score-caption{font-size:9px;color:#9291aa;letter-spacing:1px}
+.verdict{font-size:20px;font-weight:950;letter-spacing:-.5px;margin:0 0 5px}
+.verdict.low{color:var(--green)}.verdict.mid{color:var(--amber)}.verdict.high{color:var(--red)}
+.summary{font-size:11px;color:#aaa8c1;margin:0;line-height:1.7}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.pill{padding:4px 8px;border-radius:6px;border:1px solid #35334e;background:#151529;color:#bcb8d4;font-size:9px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.result-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#10111e}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.card-title{font-size:10px;color:#aaa7c4;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.state{font-size:9px;font-weight:900;padding:3px 7px;border-radius:5px;background:#182b29;color:var(--green)}
+.state.warn{background:#302515;color:var(--amber)}.state.bad{background:#311923;color:var(--red)}.state.neutral{background:#24243a;color:#b9b5d0}
+.card-value{font-size:12px;color:#f0efff;font-weight:750;overflow-wrap:anywhere}
+.card-sub{font-size:10px;color:#8c8ba5;margin-top:4px;line-height:1.6}
+.findings{margin-top:14px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.findings h2{margin:0;padding:13px 15px;background:#151426;font-size:11px;letter-spacing:.8px}
+.finding{display:flex;gap:10px;padding:11px 15px;border-top:1px solid #25253b;font-size:10px;color:#aaa8c1}
+.finding b{color:#e9e7fa}.finding .dot{font-size:13px;line-height:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.action{border:1px solid #3a3856;background:#17172a;color:#d6d2ea;border-radius:9px;padding:9px 12px;font-size:10px;font-weight:850;cursor:pointer}
+.action:hover{border-color:var(--cyan);color:var(--cyan)}
+.disclaimer{margin-top:14px;color:#8988a1;font-size:10px;line-height:1.7}
+.content{padding:48px 0 60px}
+.content h2{font-size:21px;letter-spacing:-.6px;margin:0 0 9px}
+.content h3{font-size:14px;margin:23px 0 6px;color:#e4defa}
+.content p,.content li{color:#a5a2bc;font-size:12px;line-height:1.85}
+.content ul{padding-left:20px}
+.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.info{padding:15px;border:1px solid var(--line);border-radius:12px;background:#10101b}
+.info b{display:block;font-size:11px;margin:7px 0 3px}.info span{font-size:10px;color:#9996b1}
+.info i{font-style:normal;font-size:20px;color:var(--cyan)}
+.faq{padding:15px 0;border-bottom:1px solid var(--line)}.faq h3{margin:0 0 4px}.faq p{margin:0}
+.footer{border-top:1px solid var(--line);padding:23px 16px;text-align:center;color:#77768f;font-size:10px}
+.footer a{color:var(--cyan)}
+@media(max-width:650px){.wrap{width:min(100% - 24px,1040px)}.hero{padding:42px 0 22px}h1{letter-spacing:-1.7px}.scan-body{padding:15px}.results{padding:0 15px 15px}.input-row{flex-direction:column}.scan-btn{height:48px}.overview{grid-template-columns:1fr;text-align:center}.score-ring{width:118px;height:118px}.pills{justify-content:center}.grid{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}.scan-head{padding:14px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#111}.top,.hero,.input-area,.content,.footer,.actions{display:none!important}.shell{box-shadow:none;border:0;background:#fff}.scan-head{color:#111}.results{display:block!important}.overview,.result-card,.findings{background:#fff;border-color:#ccc;color:#111;break-inside:avoid}.verdict,.card-value,.finding b{color:#111}.summary,.card-sub,.finding,.disclaimer{color:#444}}
+</style>
+</head>
+<body>
+<header class="top"><nav class="nav" aria-label="Main navigation"><a class="brand" href="/"><span class="mark">⌁</span><span>LINKSHIELD<b> PRO</b></span></a><a class="back" href="/">← All Toolz</a></nav></header>
+<main>
+<section class="hero wrap">
+<div class="kicker"><i></i> TOOLZ SECURITY LAB</div>
+<h1>Know the link.<br><span>Before you click.</span></h1>
+<p>Inspect suspicious URLs with layered, transparent checks for URL structure, DNS and public domain registration signals. Fast, lightweight and built for mobile.</p>
+</section>
+<section class="wrap">
+<div class="shell">
+<div class="scan-head"><strong>◈ LINK INTELLIGENCE CONSOLE</strong><span class="live">● READY</span></div>
+<div class="scan-body input-area">
+<label class="label" for="urlInput">PASTE A WEBSITE URL</label>
+<div class="input-row"><input class="url-input" id="urlInput" type="text" inputmode="url" autocomplete="url" spellcheck="false" maxlength="2048" placeholder="https://example.com/login"><button class="scan-btn" id="scanBtn" type="button">ANALYZE LINK ↗</button></div>
+<p class="hint">Enter a complete URL or domain. LinkShield does not open or download the submitted website.</p>
+<div class="privacy-note"><b>Privacy notice:</b> URL structure is analyzed on your device. When you start a scan, only the domain name is sent to Google Public DNS and RDAP.org to retrieve public DNS and registration information. Do not submit private or confidential links.</div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+<div class="results" id="results" aria-live="polite">
+<div class="overview">
+<div class="score-ring" id="scoreRing"><div class="score-inner"><div class="score-num" id="scoreNum">0</div><div class="score-caption">WARNING INDEX</div></div></div>
+<div><h2 class="verdict" id="verdict">Analysis complete</h2><p class="summary" id="summary"></p><div class="pills" id="pills"></div></div>
+</div>
+<div class="grid" id="resultGrid"></div>
+<div class="findings"><h2>ANALYSIS NOTES</h2><div id="findingList"></div></div>
+<div class="actions"><button class="action" id="copyBtn" type="button">Copy report</button><button class="action" id="printBtn" type="button">Print / Save PDF</button><button class="action" id="newBtn" type="button">New scan</button></div>
+<p class="disclaimer">Important: this is a screening tool, not a malware scanner or a live phishing-reputation verdict. No warning signals does not mean a site is safe. Do not enter passwords, payment details or personal information on a site you do not trust.</p>
+</div>
+</div>
+</section>
+<section class="content wrap">
+<h2>What LinkShield Pro checks</h2>
+<p>LinkShield Pro combines local URL inspection with public DNS and domain-registration lookups. It is designed to highlight useful warning signs without pretending that a single score can prove a website is safe or malicious.</p>
+<div class="info-grid">
+<div class="info"><i>⌁</i><b>URL structure</b><span>HTTPS usage, misleading URL patterns, unusual ports, IP-based hosts and URL shorteners.</span></div>
+<div class="info"><i>◎</i><b>DNS intelligence</b><span>Public A, AAAA, MX and NS records, with DNS response status.</span></div>
+<div class="info"><i>◷</i><b>Domain registration</b><span>RDAP registration dates when the registry makes them available.</span></div>
+</div>
+<h3>How to read the warning index</h3>
+<p>The warning index summarizes indicators found during this scan. It is not a probability, a verified threat score or a certification. A newly registered domain can be legitimate, and an old domain can still be compromised. Use the individual findings and your own judgment.</p>
+<h3>What this tool cannot confirm</h3>
+<ul><li>It does not download or execute files from the submitted website.</li><li>It does not inspect the target site's page content or server security headers.</li><li>It does not currently query a dedicated commercial phishing or malware reputation database.</li><li>It cannot guarantee that a link is safe, even when no warnings are found.</li></ul>
+<h2>Frequently asked questions</h2>
+<div class="faq"><h3>Does LinkShield open the submitted website?</h3><p>No. It only analyzes the URL locally and requests public DNS and RDAP data for the domain.</p></div>
+<div class="faq"><h3>Does it detect every phishing link?</h3><p>No. New and targeted threats may not have obvious URL signals. A dedicated, continuously updated reputation feed is needed for stronger threat-intelligence coverage.</p></div>
+<div class="faq"><h3>Is my full URL shared with lookup services?</h3><p>No. The full URL is analyzed locally. The hostname is sent to public DNS and RDAP lookup services when you choose to scan.</p></div>
+<div class="faq"><h3>Is LinkShield Pro free?</h3><p>Yes. The current browser-based analysis is free and does not require an account.</p></div>
+</section>
+</main>
+<footer class="footer">© 2026 <a href="/">Toolz.run.place</a> · LinkShield Pro · Built for safer browsing</footer>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var input=$("urlInput"),scan=$("scanBtn"),status=$("status"),results=$("results"),lastReport="";
+var shorteners=["bit.ly","tinyurl.com","t.co","is.gd","cutt.ly","rb.gy","shorturl.at","ow.ly","buff.ly","rebrand.ly","lnkd.in","soo.gd","s.id","tiny.cc"];
+function timeoutFetch(url,ms){var c=new AbortController(),t=setTimeout(function(){c.abort();},ms);return fetch(url,{signal:c.signal,headers:{"Accept":"application/json"}}).finally(function(){clearTimeout(t);});}
+function isIPv4(s){return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(s)&&s.split(".").every(function(n){return +n>=0&&+n<=255;});}
+function privateIPv4(s){var p=s.split(".").map(Number);return p[0]===10||p[0]===127||p[0]===0||(p[0]===169&&p[1]===254)||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168||(p[0]===100&&p[1]>=64&&p[1]<=127));}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function ageText(date){var days=Math.floor((Date.now()-date.getTime())/86400000);if(days<0)return "Registration date is in the future or inconsistent";if(days<1)return "Registered less than 1 day ago";if(days<30)return "About "+days+" days old";if(days<365)return "About "+Math.floor(days/30)+" months old";return "About "+(days/365).toFixed(1)+" years old";}
+function eventDate(data,type){var ev=(data.events||[]).find(function(e){return String(e.eventAction||"").toLowerCase()===type;});if(!ev||!ev.eventDate)return null;var d=new Date(ev.eventDate);return isNaN(d.getTime())?null:d;}
+function addFinding(list,level,title,detail,points){list.push({level:level,title:title,detail:detail,points:points||0});}
+function normalize(raw){var value=raw.trim();if(!value)return null;if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;var u=new URL(value);if(u.protocol!=="http:"&&u.protocol!=="https:")throw new Error("Only HTTP and HTTPS links can be checked.");if(!u.hostname)throw new Error("Please enter a valid website domain.");return u;}
+function getDomain(host){return host.toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");}
+function card(title,state,value,sub,kind){return '<article class="result-card"><div class="card-top"><span class="card-title">'+title+'</span><span class="state '+(kind||"neutral")+'">'+state+'</span></div><div class="card-value">'+value+'</div><div class="card-sub">'+(sub||"")+'</div></article>';}
+async function dnsQuery(host,type){var u="https://dns.google/resolve?name="+encodeURIComponent(host)+"&type="+encodeURIComponent(type);var r=await timeoutFetch(u,6500);if(!r.ok)throw new Error("DNS lookup unavailable");return r.json();}
+async function rdapQuery(host){var r=await timeoutFetch("https://rdap.org/domain/"+encodeURIComponent(host),7000);if(!r.ok)throw new Error("RDAP lookup unavailable");return r.json();}
+function makeReport(u,findings,score,domainData,dnsData,partial){
+var protocol=u.protocol,host=getDomain(u.hostname),a=dnsData.A,aaaa=dnsData.AAAA,mx=dnsData.MX,ns=dnsData.NS;
+var ips=[].concat((a&&a.Answer)||[],(aaaa&&aaaa.Answer)||[]).filter(function(x){return x.type===1||x.type===28;}).map(function(x){return x.data;});
+var reg=domainData?eventDate(domainData,"registration"):null;
+var age=reg?ageText(reg):"Registration date not published";
+var dnsStatus=(a&&a.Status===0)||(aaaa&&aaaa.Status===0)?"DNS responded":(a&&a.Status===3&&aaaa&&aaaa.Status===3)?"NXDOMAIN or no matching host":"DNS result incomplete";
+var verdict=score>=50?"Several warning signs":score>=22?"Review this link carefully":"No strong URL warning signs";
+var level=score>=50?"high":score>=22?"mid":"low";
+var summary=partial?"Some public lookups did not respond. The report is partial.":"The checks completed. This is a signal summary, not a safety guarantee.";
+$("scoreNum").textContent=String(score);
+$("scoreRing").style.background="conic-gradient("+(level==="high"?"#ff6688":level==="mid"?"#ffbd59":"#5ee6a8")+" "+(score*3.6)+"deg,#25253c 0deg)";
+$("verdict").textContent=verdict;$("verdict").className="verdict "+level;$("summary").textContent=summary;
+$("pills").innerHTML='<span class="pill">'+(partial?"PARTIAL LOOKUP":"LOOKUPS COMPLETE")+'</span><span class="pill">'+escapeHtml(protocol.toUpperCase())+'</span><span class="pill">'+(ips.length?"DNS RECORDS FOUND":"DNS NOT CONFIRMED")+'</span>';
+var domainAge=reg?escapeHtml(age):"Not provided by registry";
+var tls=protocol==="https:"?"HTTPS URL used":"Plain HTTP URL";
+var tlsKind=protocol==="https:"?"":"warn";
+var dnsKind=dnsStatus==="NXDOMAIN or no matching host"?"bad":dnsStatus==="DNS responded"?"":"warn";
+var regKind=reg&&((Date.now()-reg.getTime())<30*86400000)?"warn":"neutral";
+var grid="";
+grid+=card("URL & TRANSPORT",protocol==="https:"?"HTTPS scheme":"HTTP only",tls,"The scheme is checked. Certificate validity and TLS configuration are not verified.",tlsKind);
+grid+=card("DNS RESOLUTION",dnsStatus,ips.length?escapeHtml(ips.slice(0,4).join(", ")):"No A/AAAA addresses returned","A / AAAA: "+ips.length+" · MX: "+(((mx&&mx.Answer)||[]).length)+" · NS: "+(((ns&&ns.Answer)||[]).length),dnsKind);
+grid+=card("DOMAIN REGISTRATION",reg?age:"Date unavailable",domainAge,reg?"Registration event reported by RDAP.":"Registry data may be private or unavailable.",regKind);
+grid+=card("HOSTNAME",escapeHtml(host),u.port?"Custom port: "+escapeHtml(u.port):"Standard web port",u.hostname.indexOf("xn--")>=0?"Internationalized domain encoded with Punycode.":"Hostname parsed successfully.","neutral");
+$("resultGrid").innerHTML=grid;
+$("findingList").innerHTML=findings.map(function(f){var icon=f.level==="bad"?"⚠":f.level==="warn"?"!":"✓";return '<div class="finding"><span class="dot">'+icon+'</span><div><b>'+escapeHtml(f.title)+'</b><br>'+escapeHtml(f.detail)+'</div></div>';}).join("");
+lastReport="LINKSHIELD PRO REPORT\nURL: "+u.href+"\nWarning index: "+score+"/100\nSummary: "+verdict+"\n"+findings.map(function(f){return "- "+f.title+": "+f.detail;}).join("\n")+"\nDNS addresses: "+ips.join(", ")+"\nDomain registration: "+(reg?reg.toISOString():"Not available")+"\nNote: Not a malware verdict. No warnings do not prove safety.";
+results.style.display="block";
+}
+async function run(){
+var u;try{u=normalize(input.value);}catch(e){status.style.display="block";status.textContent=e.message;return;}
+if(!u){status.style.display="block";status.textContent="Enter a website URL to begin.";return;}
+var host=getDomain(u.hostname),findings=[],score=0;
+if(u.protocol==="http:"){score+=18;addFinding(findings,"warn","Unencrypted HTTP URL","The link uses HTTP, so the connection does not request HTTPS encryption.",18);}else addFinding(findings,"good","HTTPS scheme present","The URL uses HTTPS. This does not verify the certificate or the website's trustworthiness.",0);
+if(u.username||u.password){score+=28;addFinding(findings,"bad","Embedded login information","The URL contains text before the hostname that may be used to disguise the real destination.",28);}
+if(host.indexOf("xn--")>=0){score+=14;addFinding(findings,"warn","Punycode hostname","The hostname contains an internationalized label. Check the displayed domain carefully for look-alike characters.",14);}
+if(isIPv4(host)){score+=18;addFinding(findings,"warn","IP address used as hostname","The link points directly to an IP address rather than a conventional domain name.",18);if(privateIPv4(host))addFinding(findings,"warn","Private or local IP address","This is a private, loopback or link-local IPv4 range and cannot be assessed as a public website.",0);}
+if(shorteners.indexOf(host)>=0){score+=12;addFinding(findings,"warn","URL shortener detected","Shortened links hide the final destination until they are expanded. Verify the sender and destination.",12);}
+var labels=host.split(".");
+if(labels.length>4){score+=8;addFinding(findings,"warn","Many hostname levels","This address uses an unusually deep subdomain structure. Confirm which registered domain you intended to visit.",8);}
+if((host.match(/-/g)||[]).length>=3){score+=7;addFinding(findings,"warn","Multiple hyphens in hostname","This pattern can occur in legitimate domains too, but deserves a closer look.",7);}
+if(u.port&&u.port!=="80"&&u.port!=="443"){score+=10;addFinding(findings,"warn","Non-standard web port","The URL specifies port "+u.port+". Only continue if you expected this service.",10);}
+if(u.hostname.length>55){score+=5;addFinding(findings,"warn","Long hostname","The hostname is unusually long. Check it carefully for misleading words or extra labels.",5);}
+if(u.href.length>500){score+=5;addFinding(findings,"warn","Very long URL","The URL contains a long path or query string. Avoid sharing it if it includes private tokens.",5);}
+if(/%[0-9a-f]{2}/i.test(u.pathname)){score+=3;addFinding(findings,"warn","Encoded path characters","The path contains percent-encoded characters. This is common on the web but can obscure the destination.",3);}
+if(/\.(exe|scr|bat|cmd|msi|apk)(?:$|[?#])/i.test(u.pathname)){score+=12;addFinding(findings,"warn","Executable download extension","The path appears to end in a file type that can install or run software. Do not download files you did not expect.",12);}
+if(!findings.length)addFinding(findings,"good","No obvious URL structure warning","No high-signal URL pattern was identified by the local checks.",0);
+scan.disabled=true;scan.textContent="CHECKING…";status.style.display="block";status.textContent="Checking public DNS and domain registration data…";results.style.display="none";
+var dns={},domain=null,partial=false;
+if(!isIPv4(host)&&host.indexOf(":")<0&&host!=="localhost"){
+var tasks=await Promise.allSettled(["A","AAAA","MX","NS"].map(function(t){return dnsQuery(host,t);}).concat([rdapQuery(host)]));
+["A","AAAA","MX","NS"].forEach(function(t,i){if(tasks[i].status==="fulfilled")dns[t]=tasks[i].value;else partial=true;});
+if(tasks[4].status==="fulfilled")domain=tasks[4].value;else partial=true;
+var hasAddr=((dns.A&&dns.A.Answer)||[]).length+((dns.AAAA&&dns.AAAA.Answer)||[]).length;
+var nxA=dns.A&&dns.A.Status===3,nxAAAA=dns.AAAA&&dns.AAAA.Status===3;
+if(!hasAddr&&nxA&&nxAAAA){score+=24;addFinding(findings,"bad","No public address records found","Both A and AAAA DNS lookups returned NXDOMAIN. The hostname may be inactive or mistyped.",24);}
+else if(!hasAddr){addFinding(findings,"warn","Address records not confirmed","No A or AAAA address was returned. The DNS lookup may be incomplete or the host may use unusual DNS configuration.",0);}
+else addFinding(findings,"good","Public DNS address records found","The hostname returned "+hasAddr+" address record(s). DNS presence alone does not establish trust.",0);
+var reg=domain?eventDate(domain,"registration"):null;
+if(reg){var ageDays=(Date.now()-reg.getTime())/86400000;if(ageDays>=0&&ageDays<30){score+=20;addFinding(findings,"warn","Very recently registered domain","RDAP reports a registration date within the last 30 days. New domains are not automatically malicious.",20);}else if(ageDays>=0&&ageDays<180){score+=9;addFinding(findings,"warn","Recently registered domain","RDAP reports a registration date within the last 180 days. Consider verifying the organization independently.",9);}else addFinding(findings,"good","Domain registration history available","RDAP returned a registration event. Domain age is context, not a safety guarantee.",0);}else addFinding(findings,"warn","Registration date unavailable","The registry did not provide a usable registration date. No age-based conclusion can be made.",0);
+}else{partial=true;addFinding(findings,"warn","Public DNS lookup skipped","The hostname is an IP address or local name. Domain registration lookup is not applicable.",0);}
+score=Math.min(100,score);
+makeReport(u,findings,score,domain,dns,partial);
+status.textContent=partial?"Analysis finished with some unavailable lookups.":"Analysis finished.";
+scan.disabled=false;scan.textContent="ANALYZE LINK ↗";
+}
+scan.addEventListener("click",run);
+input.addEventListener("keydown",function(e){if(e.key==="Enter")run();});
+$("copyBtn").addEventListener("click",function(){if(!lastReport)return;var b=$("copyBtn");if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastReport).then(function(){b.textContent="Copied ✓";setTimeout(function(){b.textContent="Copy report";},1600);}).catch(function(){window.prompt("Copy report:",lastReport);});}else window.prompt("Copy report:",lastReport);});
+$("printBtn").addEventListener("click",function(){if(lastReport)window.print();});
+$("newBtn").addEventListener("click",function(){results.style.display="none";status.style.display="none";input.value="";input.focus();});
+})();
+</script>
+</body>
+</html>
