@@ -145,8 +145,17 @@ $("publishBtn").onclick=async()=>{
   if(!body.name||!body.slug||!body.description||!body.html.trim()){message("editorMessage","Complete all required fields.");return;}
   $("publishBtn").disabled=true;
   try{
-    if(editingSlug){delete body.slug;await api("tools/"+encodeURIComponent(editingSlug),{method:"PUT",body:JSON.stringify(body)});message("editorMessage","Changes saved successfully.",true);}
-    else{const result=await api("tools",{method:"POST",body:JSON.stringify(body)});message("editorMessage","Published! Your tool is live at "+result.url,true);resetEditor();}
+    let result;
+    if(editingSlug){delete body.slug;result=await api("tools/"+encodeURIComponent(editingSlug),{method:"PUT",body:JSON.stringify(body)});}
+    else{result=await api("tools",{method:"POST",body:JSON.stringify(body)});}
+    const pub=result.publish||{};
+    const lines=[editingSlug?"Tool updated in database.":"Tool saved to database."];
+    if(pub.wrapper) lines.push("GitHub page: "+pub.wrapper);
+    if(pub.sitemap) lines.push("Sitemap: updated");
+    if(pub.error) lines.push("GitHub sync needs attention: "+pub.error);
+    if(!pub.wrapper&&!pub.error) lines.push("GitHub auto-publish is not configured yet.");
+    message("editorMessage",lines.join(" "),!pub.error);
+    if(!editingSlug) resetEditor();
     await loadTools();await loadStats();
   }catch(e){message("editorMessage",e.message);}
   finally{$("publishBtn").disabled=false;}
