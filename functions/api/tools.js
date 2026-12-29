@@ -6,5 +6,5 @@ export async function onRequest({ request, env }) {
   const rows = await env.DB.prepare(
     "SELECT slug,name,description,category,icon FROM tools WHERE published=1 ORDER BY created_at DESC"
   ).all();
-  return json({ tools: rows.results || [] }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+  return json({ tools: rows.results || [] }, 200, { "Cache-Control": "no-store" });
 }
