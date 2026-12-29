@@ -65,8 +65,11 @@
 const API_BASE = "https://toolz-admin-api.lakninduk.workers.dev";
 const $ = id => document.getElementById(id);
 let currentAdmin = null, tools = [], editingSlug = null;
+let authToken = sessionStorage.getItem("tz_admin_token") || "";
 async function api(path, options={}) {
-  const response = await fetch(API_BASE + "/api/admin/" + path, { credentials:"include", ...options, headers:{"Content-Type":"application/json", ...(options.headers||{})} });
+  const headers = {"Content-Type":"application/json", ...(options.headers||{})};
+  if (authToken) headers.Authorization = "Bearer " + authToken;
+  const response = await fetch(API_BASE + "/api/admin/" + path, { credentials:"include", ...options, headers });
   let data={}; try{data=await response.json()}catch{}
   if(!response.ok) throw new Error(data.error || "Request failed ("+response.status+").");
   return data;
@@ -117,7 +120,7 @@ function editTool(slug){
   const t=tools.find(x=>x.slug===slug);if(!t)return;
   editingSlug=slug;
   api("tools").then(async d=>{
-    const response=await fetch(API_BASE + "/api/admin/tools/"+encodeURIComponent(slug)+"/source",{credentials:"include"});
+    const response=await fetch(API_BASE + "/api/admin/tools/"+encodeURIComponent(slug)+"/source",{credentials:"include",headers:authToken?{Authorization:"Bearer "+authToken}:{}});
     if(response.status===404)throw new Error("This tool's HTML editor endpoint is not available.");
     const source=await response.json();
     $("toolName").value=t.name;$("toolSlug").value=t.slug;$("toolSlug").disabled=true;
@@ -160,14 +163,14 @@ $("adminList").addEventListener("click",async e=>{
   catch(err){message("adminMessage",err.message);}
 });
 $("loginBtn").onclick=async()=>{
-  try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value.trim(),password:$("loginPassword").value})});currentAdmin=d.admin;await showDashboard();}
+  try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value.trim(),password:$("loginPassword").value})});if(d.token){authToken=d.token;sessionStorage.setItem("tz_admin_token",authToken);}currentAdmin=d.admin;await showDashboard();}
   catch(e){message("authMessage",e.message);}
 };
 $("setupBtn").onclick=async()=>{
   try{const d=await api("setup",{method:"POST",body:JSON.stringify({setupKey:$("setupKey").value,username:$("setupUsername").value.trim(),password:$("setupPassword").value})});message("authMessage",d.message,true);$("setupFields").classList.add("hidden");$("loginFields").classList.remove("hidden");$("setupNotice").classList.add("hidden");}
   catch(e){message("authMessage",e.message);}
 };
-$("logoutBtn").onclick=async()=>{try{await api("logout",{method:"POST"});}catch{}location.reload();};
+$("logoutBtn").onclick=async()=>{try{await api("logout",{method:"POST"});}catch{}authToken="";sessionStorage.removeItem("tz_admin_token");location.reload();};
 async function init(){
   try{const d=await api("me");currentAdmin=d.admin;await showDashboard();}
   catch(e){
