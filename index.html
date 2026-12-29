@@ -351,7 +351,7 @@
           (data.tools||[]).forEach(tool=>{
             const card=document.createElement("a");
             card.className="tool-card";
-            card.href="https://toolz-admin-api.lakninduk.workers.dev/tools/"+encodeURIComponent(tool.slug)+"/";
+            card.href="/tools/"+encodeURIComponent(tool.slug)+"/";
             const category=String(tool.category||"Utilities");
             const categoryKey=({"PDF Tools":"pdf","Developer":"utilities","Education":"utilities"})[category]||category.toLowerCase();
             card.dataset.category=categoryKey;
