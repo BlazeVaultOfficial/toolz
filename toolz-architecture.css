@@ -194,3 +194,13 @@ body:before{background:radial-gradient(ellipse at 8% 5%,rgba(201,130,125,.12),tr
 /* Temporary ad pause: hide common ad slots and injected ad frames. */
 .ad-wrap,.ad-box,.ad-container,.ad-slot,.ad-banner,#ad-bottom,[id^="google_ads"],ins.adsbygoogle,[data-ad],iframe[src*="highrevenueformat"],iframe[src*="adsterra"],iframe[src*="exoclick"]{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;max-height:0!important;overflow:hidden!important;margin:0!important;padding:0!important;border:0!important}
 @media(max-width:760px){:where(.box,.panel,.tool-box,.tool-panel,.workspace,.content-card,.policy,.test-panel,.tool-card){border-radius:14px}}
+
+/* Force palette aliases used by older pages with inline CSS variables. */
+:root{
+ --bg:#171719!important;--bg-primary:#171719!important;--surface:#222225!important;--bg-secondary:#222225!important;
+ --surface2:#29292d!important;--surface3:#303034!important;--bg-elevated:#29292d!important;--bg-hover:#383438!important;
+ --line:#3b393c!important;--line2:#51484b!important;--border-color:#3b393c!important;
+ --text:#f5f2f1!important;--text-primary:#f5f2f1!important;--text-secondary:#b9b1b0!important;--muted:#b9b1b0!important;
+ --orange:#c9827d!important;--purple:#a97878!important;--accent:#c9827d!important;--accent2:#a97878!important;
+ --accent-orange:#c9827d!important;--accent-gold:#d49a94!important;--tz-orange:#c9827d!important;--tz-purple:#a97878!important;
+}
