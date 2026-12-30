@@ -34,7 +34,7 @@
 <section id="dashboard" class="hidden">
 <div class="panelhead"><div><div class="eyebrow">CONTROL CENTER</div><h1 class="heading">Dashboard</h1><div class="sub">Manage your Toolz directory and published tools.</div></div><div class="topactions"><span id="who" class="who"></span><button id="logoutBtn" class="btn secondary">Log out</button></div></div>
 <div class="stats"><div class="stat"><small>Total tools</small><strong id="totalTools">0</strong></div><div class="stat"><small>Published</small><strong id="publishedTools">0</strong></div><div class="stat"><small>Admin accounts</small><strong id="adminCount">—</strong></div></div>
-<div class="tabs"><button class="tab active" data-tab="tools">Tools manager</button><button class="tab" data-tab="editor">Create / edit tool</button><button class="tab" data-tab="admins" id="adminsTab">Admin accounts</button><button class="tab" data-tab="maintenance" id="maintenanceTab">Maintenance</button></div>
+<div class="tabs"><button class="tab active" data-tab="tools">Tools manager</button><button class="tab" data-tab="editor">Create / edit tool</button><button class="tab" data-tab="admins" id="adminsTab">Admin accounts</button><button class="tab" data-tab="maintenance" id="maintenanceTab">Maintenance</button><button class="tab" data-tab="links" id="linksTab">URL Shortener</button></div>
 <div id="toolsPanel" class="panel"><div class="panelhead"><div><h2>Your tools</h2><div class="hint">Publish instantly, edit metadata or temporarily unpublish a tool.</div></div><button class="btn primary" id="newToolBtn">+ New tool</button></div><div id="toolList" class="list"><div class="empty">Loading tools…</div></div></div>
 <div id="editorPanel" class="panel hidden">
 <div class="panelhead"><div><h2 id="editorTitle">Create a new tool</h2><div class="hint">Paste a complete HTML document. It will be published immediately.</div></div><button class="btn secondary" id="cancelEdit">Cancel</button></div>
@@ -49,6 +49,13 @@
 <div class="field"><label>Complete HTML code *</label><textarea id="toolHtml" class="code" spellcheck="false" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea><div class="hint">Maximum 750 KB. Published HTML runs inside a sandboxed iframe to protect the Toolz admin session and main website.</div></div>
 <div class="notice">Only paste code you trust and have permission to publish. Sandboxing limits access to the main Toolz website, but does not make untrusted code inherently safe.</div>
 <button id="publishBtn" class="btn primary">Publish tool now ↗</button><div id="editorMessage" role="status"></div>
+</div>
+<div id="linksPanel" class="panel hidden">
+<div class="panelhead"><div><h2>URL Shortener Manager</h2><div class="hint">View, search, revoke, restore or permanently delete short links.</div></div><button class="btn secondary" id="refreshLinks">Refresh</button></div>
+<div class="stats"><div class="stat"><small>All URLs</small><strong id="linkTotal">—</strong></div><div class="stat"><small>Active</small><strong id="linkActive">—</strong></div><div class="stat"><small>Total clicks</small><strong id="linkClicks">—</strong></div></div>
+<div class="formgrid"><div class="field"><label>Search URL or short code</label><input id="linkSearch" placeholder="Search destination or code"></div><div class="field"><label>Filter</label><select id="linkStatus"><option value="all">All URLs</option><option value="active">Active</option><option value="revoked">Revoked</option></select></div></div>
+<div id="linkMessage" role="status"></div><div id="linkList" class="list"><div class="empty">Loading shortened URLs…</div></div>
+<div class="hint" style="margin-top:12px">Revoked links stop redirecting immediately. Permanent deletion cannot be undone. The list shows up to 250 matching links.</div>
 </div>
 <div id="maintenancePanel" class="panel hidden">
 <div class="panelhead"><div><h2>Maintenance controls</h2><div class="hint">Owner-only controls for the public website. Admin Studio remains accessible.</div></div><span id="maintenanceState" class="hint">Loading…</span></div>
@@ -99,6 +106,7 @@ function switchTab(tab){
   $("editorPanel").classList.toggle("hidden",tab!=="editor");
   $("adminsPanel").classList.toggle("hidden",tab!=="admins");
   $("maintenancePanel").classList.toggle("hidden",tab!=="maintenance");
+  $("linksPanel").classList.toggle("hidden",tab!=="links");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function slugify(s){return String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);}
@@ -107,6 +115,7 @@ async function showDashboard(){
   $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("maintenanceTab").classList.toggle("hidden",currentAdmin.role!=="owner");
+  $("linksTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
   const results = await Promise.allSettled([loadTools(),loadStats()]);
   if(results[0].status==="rejected"){
@@ -152,7 +161,7 @@ function editTool(slug){
 $("toolName").addEventListener("input",()=>{if(!editingSlug)$("toolSlug").value=slugify($("toolName").value);});
 $("newToolBtn").onclick=()=>{resetEditor();$("toolSlug").disabled=false;switchTab("editor");};
 $("cancelEdit").onclick=()=>{resetEditor();switchTab("tools");};
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if((b.dataset.tab==="admins"||b.dataset.tab==="maintenance")&&currentAdmin.role!=="owner")return;switchTab(b.dataset.tab);if(b.dataset.tab==="admins")loadAdmins();if(b.dataset.tab==="maintenance")loadMaintenance();});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if((b.dataset.tab==="admins"||b.dataset.tab==="maintenance")&&currentAdmin.role!=="owner")return;switchTab(b.dataset.tab);if(b.dataset.tab==="admins")loadAdmins();if(b.dataset.tab==="maintenance")loadMaintenance();if(b.dataset.tab==="links")loadLinks();});
 $("toolList").addEventListener("click",async e=>{
   const edit=e.target.closest("[data-edit]");const toggle=e.target.closest("[data-toggle]");const del=e.target.closest("[data-delete]");
   try{
@@ -191,6 +200,44 @@ $("adminList").addEventListener("click",async e=>{
   if(!confirm("Remove this administrator and revoke their sessions?"))return;
   try{await api("admins/"+btn.dataset.removeAdmin,{method:"DELETE"});await loadAdmins();await loadStats();}
   catch(err){message("adminMessage",err.message);}
+});
+
+// OWNER-ONLY URL SHORTENER MANAGEMENT
+async function loadLinks(){
+  if(currentAdmin.role!=="owner")return;
+  const params=new URLSearchParams({search:$("linkSearch").value.trim(),status:$("linkStatus").value});
+  $("linkList").innerHTML='<div class="empty">Loading shortened URLs…</div>';
+  try{
+    const d=await api("links?"+params.toString());
+    $("linkTotal").textContent=d.stats.total;
+    $("linkActive").textContent=d.stats.active;
+    $("linkClicks").textContent=d.stats.clicks;
+    const rows=d.links||[];
+    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz.run.place/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz.run.place/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
+  }catch(e){$("linkList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+$("refreshLinks").onclick=loadLinks;
+$("linkStatus").onchange=loadLinks;
+let linkSearchTimer;
+$("linkSearch").addEventListener("input",()=>{clearTimeout(linkSearchTimer);linkSearchTimer=setTimeout(loadLinks,300);});
+$("linkList").addEventListener("click",async e=>{
+  const toggle=e.target.closest("[data-link-toggle]");
+  const del=e.target.closest("[data-link-delete]");
+  try{
+    if(toggle){
+      const active=toggle.dataset.active!=="1";
+      await api("links/"+encodeURIComponent(toggle.dataset.linkToggle)+"/status",{method:"POST",body:JSON.stringify({active})});
+      message("linkMessage",active?"Short link restored.":"Short link revoked.",true);
+      await loadLinks();
+    }
+    if(del){
+      const slug=del.dataset.linkDelete;
+      if(!confirm("Permanently delete short link "+slug+"? This cannot be undone."))return;
+      await api("links/"+encodeURIComponent(slug),{method:"DELETE"});
+      message("linkMessage","Short link permanently deleted.",true);
+      await loadLinks();
+    }
+  }catch(err){message("linkMessage",err.message);}
 });
 
 // OWNER-ONLY MAINTENANCE CONTROLS
