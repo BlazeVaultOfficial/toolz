@@ -133,6 +133,45 @@ export async function onRequest({ request, env }) {
     return json({ ok: true });
   }
 
+  if (action === "links") {
+    if (admin.role !== "owner") return fail("Only the owner can manage shortened links.", 403);
+    if (!env.LINK_DB) return fail("URL Shortener database is not connected. Add the LINK_DB D1 binding to Cloudflare Pages.", 503);
+    if (method === "GET") {
+      const search = (url.searchParams.get("search") || "").trim().slice(0, 200);
+      const status = url.searchParams.get("status") || "all";
+      const conditions = [];
+      const values = [];
+      if (status === "active") conditions.push("is_active=1");
+      else if (status === "revoked") conditions.push("is_active=0");
+      if (search) {
+        conditions.push("(slug LIKE ? OR destination_url LIKE ?)");
+        values.push("%" + search + "%", "%" + search + "%");
+      }
+      const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
+      const rows = await env.LINK_DB.prepare(
+        "SELECT slug, destination_url, created_at, click_count, is_active, CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END AS is_protected FROM links" + where + " ORDER BY created_at DESC LIMIT 250"
+      ).bind(...values).all();
+      const stats = await env.LINK_DB.prepare(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN is_active=0 THEN 1 ELSE 0 END) AS revoked, SUM(click_count) AS clicks FROM links"
+      ).first();
+      return json({ links: rows.results || [], stats: { total: stats?.total || 0, active: stats?.active || 0, revoked: stats?.revoked || 0, clicks: stats?.clicks || 0 } });
+    }
+    if (parts[1] && parts[2] === "status" && method === "POST") {
+      let body;
+      try { body = await readJson(request, 4000); } catch (e) { return fail(e.message); }
+      if (typeof body?.active !== "boolean") return fail("Choose whether this short link should be active.");
+      const result = await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(body.active ? 1 : 0, parts[1]).run();
+      if (!result.meta?.changes) return fail("Short link not found.", 404);
+      return json({ ok: true, active: body.active });
+    }
+    if (parts[1] && method === "DELETE") {
+      const result = await env.LINK_DB.prepare("DELETE FROM links WHERE slug=?").bind(parts[1]).run();
+      if (!result.meta?.changes) return fail("Short link not found.", 404);
+      await env.LINK_DB.prepare("DELETE FROM unlock_attempts WHERE slug=?").bind(parts[1]).run();
+      return json({ ok: true });
+    }
+  }
+
   if (action === "admins") {
     if (admin.role !== "owner") return fail("Only the owner can manage admin accounts.", 403);
     if (method === "GET") {
