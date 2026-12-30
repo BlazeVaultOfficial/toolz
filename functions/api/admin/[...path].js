@@ -4,6 +4,14 @@ import {
 } from "../../_lib/admin.js";
 
 const now = () => Math.floor(Date.now() / 1000);
+const LINK_PBKDF2_ITERATIONS = 100000;
+function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
+async function linkPasswordHash(password,salt) {
+  const material = await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:LINK_PBKDF2_ITERATIONS,hash:"SHA-256"},material,256);
+  return b64url(bits);
+}
+
 const cleanAdmin = row => ({ id: row.id, username: row.username, role: row.role, created_at: row.created_at });
 
 async function createAdmin(env, username, password, role, createdBy = null) {
@@ -134,41 +142,52 @@ export async function onRequest({ request, env }) {
   }
 
   if (action === "links") {
-    if (admin.role !== "owner") return fail("Only the owner can manage shortened links.", 403);
+    if (!["owner", "admin"].includes(admin.role)) return fail("Administrator access required.", 403);
     if (!env.LINK_DB) return fail("URL Shortener database is not connected. Add the LINK_DB D1 binding to Cloudflare Pages.", 503);
     if (method === "GET") {
       const search = (url.searchParams.get("search") || "").trim().slice(0, 200);
       const status = url.searchParams.get("status") || "all";
-      const conditions = [];
-      const values = [];
+      const conditions = []; const values = [];
       if (status === "active") conditions.push("is_active=1");
       else if (status === "revoked") conditions.push("is_active=0");
-      if (search) {
-        conditions.push("(slug LIKE ? OR destination_url LIKE ?)");
-        values.push("%" + search + "%", "%" + search + "%");
-      }
+      if (search) { conditions.push("(slug LIKE ? OR destination_url LIKE ?)"); values.push("%"+search+"%", "%"+search+"%"); }
       const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
-      const rows = await env.LINK_DB.prepare(
-        "SELECT slug, destination_url, created_at, click_count, is_active, CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END AS is_protected FROM links" + where + " ORDER BY created_at DESC LIMIT 250"
-      ).bind(...values).all();
-      const stats = await env.LINK_DB.prepare(
-        "SELECT COUNT(*) AS total, SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN is_active=0 THEN 1 ELSE 0 END) AS revoked, SUM(click_count) AS clicks FROM links"
-      ).first();
-      return json({ links: rows.results || [], stats: { total: stats?.total || 0, active: stats?.active || 0, revoked: stats?.revoked || 0, clicks: stats?.clicks || 0 } });
+      const rows = await env.LINK_DB.prepare("SELECT slug,destination_url,created_at,click_count,is_active,expires_at,CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END AS is_protected FROM links"+where+" ORDER BY created_at DESC LIMIT 250").bind(...values).all();
+      const stats = await env.LINK_DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) AS active,SUM(click_count) AS clicks,SUM(CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END) AS lifetime FROM links").first();
+      return json({links:rows.results||[],stats:{total:stats?.total||0,active:stats?.active||0,clicks:stats?.clicks||0,lifetime:stats?.lifetime||0}});
     }
     if (parts[1] && parts[2] === "status" && method === "POST") {
-      let body;
-      try { body = await readJson(request, 4000); } catch (e) { return fail(e.message); }
+      let body; try { body = await readJson(request,4000); } catch(e) { return fail(e.message); }
       if (typeof body?.active !== "boolean") return fail("Choose whether this short link should be active.");
-      const result = await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(body.active ? 1 : 0, parts[1]).run();
-      if (!result.meta?.changes) return fail("Short link not found.", 404);
-      return json({ ok: true, active: body.active });
+      const result = await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(body.active?1:0,parts[1]).run();
+      if (!result.meta?.changes) return fail("Short link not found.",404);
+      return json({ok:true,active:body.active});
+    }
+    if (parts[1] && parts[2] === "settings" && method === "PUT") {
+      const slug = parts[1]; let body;
+      try { body = await readJson(request,12000); } catch(e) { return fail(e.message); }
+      const expiresAt = body?.expiresAt === null ? null : Number(body?.expiresAt);
+      if (expiresAt !== null && (!Number.isSafeInteger(expiresAt) || expiresAt <= now())) return fail("Expiry must be a future date, or choose Lifetime.");
+      const passwordAction = body?.passwordAction || "keep";
+      if (!["keep","remove","set"].includes(passwordAction)) return fail("Invalid password setting.");
+      let salt = null, hash = null;
+      if (passwordAction === "set") {
+        if (typeof body.password !== "string" || body.password.length < 8 || body.password.length > 128) return fail("Link password must be 8-128 characters.");
+        salt = b64url(crypto.getRandomValues(new Uint8Array(16)));
+        hash = await linkPasswordHash(body.password,salt);
+      }
+      const exists = await env.LINK_DB.prepare("SELECT slug FROM links WHERE slug=?").bind(slug).first();
+      if (!exists) return fail("Short link not found.",404);
+      if (passwordAction === "keep") await env.LINK_DB.prepare("UPDATE links SET expires_at=? WHERE slug=?").bind(expiresAt,slug).run();
+      else if (passwordAction === "remove") await env.LINK_DB.prepare("UPDATE links SET expires_at=?,password_salt=NULL,password_hash=NULL WHERE slug=?").bind(expiresAt,slug).run();
+      else await env.LINK_DB.prepare("UPDATE links SET expires_at=?,password_salt=?,password_hash=? WHERE slug=?").bind(expiresAt,salt,hash,slug).run();
+      return json({ok:true,expiresAt});
     }
     if (parts[1] && method === "DELETE") {
       const result = await env.LINK_DB.prepare("DELETE FROM links WHERE slug=?").bind(parts[1]).run();
-      if (!result.meta?.changes) return fail("Short link not found.", 404);
+      if (!result.meta?.changes) return fail("Short link not found.",404);
       await env.LINK_DB.prepare("DELETE FROM unlock_attempts WHERE slug=?").bind(parts[1]).run();
-      return json({ ok: true });
+      return json({ok:true});
     }
   }
 
