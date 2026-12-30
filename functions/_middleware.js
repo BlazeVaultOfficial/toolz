@@ -1,5 +1,24 @@
 export async function onRequest(context) {
   const request = context.request;
+  // Maintenance gate: fail open if the status API is temporarily unavailable.
+  const path = new URL(request.url).pathname;
+  if (request.method === "GET" && (request.headers.get("Accept") || "").includes("text/html") && !path.startsWith("/admin") && !path.startsWith("/api/")) {
+    try {
+      const statusUrl = new URL("https://toolz-admin-api.lakninduk.workers.dev/api/maintenance/status");
+      statusUrl.searchParams.set("path", path);
+      const statusResponse = await fetch(statusUrl.toString(), { headers: { "Accept": "application/json" } });
+      if (statusResponse.ok) {
+        const state = await statusResponse.json();
+        if (state && state.active) {
+          const deactivated = state.screenType === "deactivated";
+          const heading = deactivated ? "Temporarily Deactivated" : "Under Maintenance";
+          const detail = deactivated ? "This page is temporarily unavailable." : "We’re improving Toolz. Please try again later.";
+          const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#171719"><title>${heading} | Toolz</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 15% 10%,#c9827d26,transparent 40%),#171719;color:#f5f2f1;font-family:Inter,system-ui,sans-serif}.card{width:min(100%,520px);padding:clamp(28px,7vw,48px);text-align:center;border:1px solid #3b393c;border-radius:22px;background:#222225;box-shadow:0 24px 80px #0008}.mark{width:48px;height:48px;margin:auto auto 18px;display:grid;place-items:center;border-radius:15px;background:#c9827d;color:#171719;font-size:24px;font-weight:950}small{color:#c9827d;font-weight:900;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(28px,7vw,42px);letter-spacing:-1.5px;margin:14px 0 10px}p{color:#b9b1b0;line-height:1.7;font-size:14px}</style></head><body><main class="card"><div class="mark">T</div><small>Toolz status</small><h1>${heading}</h1><p>${detail}</p></main></body></html>`;
+          return new Response(page, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "3600", "X-Robots-Tag": "noindex, nofollow" } });
+        }
+      }
+    } catch (error) { console.warn("Maintenance status check failed; serving page normally.", error); }
+  }
   const response = await context.next();
   const contentType = response.headers.get("content-type") || "";
   if (request.method !== "GET" || !contentType.includes("text/html")) return response;

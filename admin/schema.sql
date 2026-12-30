@@ -38,3 +38,21 @@ CREATE TABLE IF NOT EXISTS tools (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tools_public ON tools(published, created_at);
+
+ 
+-- Maintenance rules. A single site rule and one active rule per page are supported.
+CREATE TABLE IF NOT EXISTS maintenance_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  scope TEXT NOT NULL CHECK (scope IN ('site','page')),
+  page_path TEXT,
+  screen_type TEXT NOT NULL CHECK (screen_type IN ('maintenance','deactivated')),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
+  created_by INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CHECK ((scope='site' AND page_path IS NULL) OR (scope='page' AND page_path IS NOT NULL)),
+  FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_one_site ON maintenance_rules(scope) WHERE scope='site';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_one_page ON maintenance_rules(page_path) WHERE scope='page';
+CREATE INDEX IF NOT EXISTS idx_maintenance_enabled ON maintenance_rules(enabled, scope);

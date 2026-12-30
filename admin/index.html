@@ -34,7 +34,7 @@
 <section id="dashboard" class="hidden">
 <div class="panelhead"><div><div class="eyebrow">CONTROL CENTER</div><h1 class="heading">Dashboard</h1><div class="sub">Manage your Toolz directory and published tools.</div></div><div class="topactions"><span id="who" class="who"></span><button id="logoutBtn" class="btn secondary">Log out</button></div></div>
 <div class="stats"><div class="stat"><small>Total tools</small><strong id="totalTools">0</strong></div><div class="stat"><small>Published</small><strong id="publishedTools">0</strong></div><div class="stat"><small>Admin accounts</small><strong id="adminCount">—</strong></div></div>
-<div class="tabs"><button class="tab active" data-tab="tools">Tools manager</button><button class="tab" data-tab="editor">Create / edit tool</button><button class="tab" data-tab="admins" id="adminsTab">Admin accounts</button></div>
+<div class="tabs"><button class="tab active" data-tab="tools">Tools manager</button><button class="tab" data-tab="editor">Create / edit tool</button><button class="tab" data-tab="admins" id="adminsTab">Admin accounts</button><button class="tab" data-tab="maintenance" id="maintenanceTab">Maintenance</button></div>
 <div id="toolsPanel" class="panel"><div class="panelhead"><div><h2>Your tools</h2><div class="hint">Publish instantly, edit metadata or temporarily unpublish a tool.</div></div><button class="btn primary" id="newToolBtn">+ New tool</button></div><div id="toolList" class="list"><div class="empty">Loading tools…</div></div></div>
 <div id="editorPanel" class="panel hidden">
 <div class="panelhead"><div><h2 id="editorTitle">Create a new tool</h2><div class="hint">Paste a complete HTML document. It will be published immediately.</div></div><button class="btn secondary" id="cancelEdit">Cancel</button></div>
@@ -49,6 +49,24 @@
 <div class="field"><label>Complete HTML code *</label><textarea id="toolHtml" class="code" spellcheck="false" placeholder="<!doctype html>&#10;<html>&#10;..."></textarea><div class="hint">Maximum 750 KB. Published HTML runs inside a sandboxed iframe to protect the Toolz admin session and main website.</div></div>
 <div class="notice">Only paste code you trust and have permission to publish. Sandboxing limits access to the main Toolz website, but does not make untrusted code inherently safe.</div>
 <button id="publishBtn" class="btn primary">Publish tool now ↗</button><div id="editorMessage" role="status"></div>
+</div>
+<div id="maintenancePanel" class="panel hidden">
+<div class="panelhead"><div><h2>Maintenance controls</h2><div class="hint">Owner-only controls for the public website. Admin Studio remains accessible.</div></div><span id="maintenanceState" class="hint">Loading…</span></div>
+<div class="notice">Maintenance enforcement uses the Cloudflare Pages middleware. If this site is not currently deployed through Cloudflare Pages Functions, the controls will not block public requests until that routing is enabled.</div>
+<div class="formgrid">
+<div class="field"><label>Whole website</label><select id="siteMaintenanceType"><option value="maintenance">Under Maintenance</option><option value="deactivated">Temporarily Deactivated</option></select></div>
+<div class="field"><label>Website status</label><select id="siteMaintenanceEnabled"><option value="0">Website online</option><option value="1">Enable maintenance</option></select></div>
+</div>
+<button id="saveSiteMaintenance" class="btn primary">Save website setting</button><div id="siteMaintenanceMessage" role="status"></div>
+<div style="height:1px;background:var(--line);margin:22px 0"></div>
+<h2>Disable specific pages</h2><div class="hint">Several pages can be disabled at the same time. Whole-website maintenance takes priority.</div>
+<div class="formgrid">
+<div class="field"><label>Page</label><select id="maintenancePagePath"></select></div>
+<div class="field"><label>Screen</label><select id="pageMaintenanceType"><option value="maintenance">Under Maintenance</option><option value="deactivated">Temporarily Deactivated</option></select></div>
+</div>
+<button id="addPageMaintenance" class="btn secondary">+ Disable selected page</button><div id="pageMaintenanceMessage" role="status"></div>
+<div style="height:1px;background:var(--line);margin:16px 0"></div>
+<div id="maintenancePageList" class="list"><div class="empty">Loading page rules…</div></div>
 </div>
 <div id="adminsPanel" class="panel hidden">
 <div class="panelhead"><div><h2>Administrator accounts</h2><div class="hint">Only the owner can add or remove administrators.</div></div></div>
@@ -80,6 +98,7 @@ function switchTab(tab){
   $("toolsPanel").classList.toggle("hidden",tab!=="tools");
   $("editorPanel").classList.toggle("hidden",tab!=="editor");
   $("adminsPanel").classList.toggle("hidden",tab!=="admins");
+  $("maintenancePanel").classList.toggle("hidden",tab!=="maintenance");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function slugify(s){return String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,70);}
@@ -87,6 +106,7 @@ async function showDashboard(){
   $("authView").classList.add("hidden");$("dashboard").classList.remove("hidden");
   $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
+  $("maintenanceTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
   const results = await Promise.allSettled([loadTools(),loadStats()]);
   if(results[0].status==="rejected"){
@@ -98,6 +118,7 @@ async function showDashboard(){
     $("adminCount").textContent="Stats unavailable";
     console.error("Admin stats loading failed:",results[1].reason);
   }
+  if(currentAdmin.role==="owner"){try{await loadMaintenance();}catch(e){$("maintenanceState").textContent="Maintenance API not deployed";console.error(e);}}
 }
 async function loadStats(){
   const d=await api("me");$("totalTools").textContent=d.stats.total;$("publishedTools").textContent=d.stats.published;
@@ -131,7 +152,7 @@ function editTool(slug){
 $("toolName").addEventListener("input",()=>{if(!editingSlug)$("toolSlug").value=slugify($("toolName").value);});
 $("newToolBtn").onclick=()=>{resetEditor();$("toolSlug").disabled=false;switchTab("editor");};
 $("cancelEdit").onclick=()=>{resetEditor();switchTab("tools");};
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="admins"&&currentAdmin.role!=="owner")return;switchTab(b.dataset.tab);if(b.dataset.tab==="admins")loadAdmins();});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if((b.dataset.tab==="admins"||b.dataset.tab==="maintenance")&&currentAdmin.role!=="owner")return;switchTab(b.dataset.tab);if(b.dataset.tab==="admins")loadAdmins();if(b.dataset.tab==="maintenance")loadMaintenance();});
 $("toolList").addEventListener("click",async e=>{
   const edit=e.target.closest("[data-edit]");const toggle=e.target.closest("[data-toggle]");const del=e.target.closest("[data-delete]");
   try{
@@ -171,6 +192,42 @@ $("adminList").addEventListener("click",async e=>{
   try{await api("admins/"+btn.dataset.removeAdmin,{method:"DELETE"});await loadAdmins();await loadStats();}
   catch(err){message("adminMessage",err.message);}
 });
+
+// OWNER-ONLY MAINTENANCE CONTROLS
+const staticPages=["/","/about-developer/","/contacts/","/privacy/","/guides/","/global-tv/","/global-radio/","/world-live-cams/","/internet-speed-test/","/image-privacy-scanner-pro/","/url-encoder-decoder/","/json-master/"];
+function pageOptions(){
+  const paths=[...new Set([...staticPages,...tools.map(t=>"/tools/"+t.slug+"/")])].sort();
+  $("maintenancePagePath").innerHTML=paths.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
+}
+async function loadMaintenance(){
+  if(currentAdmin.role!=="owner")return;
+  const d=await api("maintenance");
+  $("siteMaintenanceEnabled").value=d.site?.enabled?"1":"0";
+  $("siteMaintenanceType").value=d.site?.screen_type||"maintenance";
+  $("maintenanceState").textContent=d.site?.enabled?"Whole website is in maintenance":"Website is online";
+  pageOptions();
+  const rules=d.pages||[];
+  $("maintenancePageList").innerHTML=rules.map(r=>'<div class="item"><div class="itemicon">⛔</div><div class="itembody"><strong>'+esc(r.page_path)+'</strong><small>'+(r.screen_type==="deactivated"?"Temporarily Deactivated":"Under Maintenance")+'</small></div><div class="actions"><button class="mini del" data-remove-maintenance="'+r.id+'">Enable page</button></div></div>').join("")||'<div class="empty">No individual pages are disabled.</div>';
+}
+$("saveSiteMaintenance").onclick=async()=>{
+  const btn=$("saveSiteMaintenance");btn.disabled=true;
+  try{await api("maintenance/site",{method:"PUT",body:JSON.stringify({enabled:$("siteMaintenanceEnabled").value==="1",screenType:$("siteMaintenanceType").value})});message("siteMaintenanceMessage","Website maintenance setting saved.",true);await loadMaintenance();}
+  catch(e){message("siteMaintenanceMessage",e.message);}
+  finally{btn.disabled=false;}
+};
+$("addPageMaintenance").onclick=async()=>{
+  const btn=$("addPageMaintenance");btn.disabled=true;
+  try{await api("maintenance/pages",{method:"POST",body:JSON.stringify({pagePath:$("maintenancePagePath").value,screenType:$("pageMaintenanceType").value})});message("pageMaintenanceMessage","Page disabled.",true);await loadMaintenance();}
+  catch(e){message("pageMaintenanceMessage",e.message);}
+  finally{btn.disabled=false;}
+};
+$("maintenancePageList").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-remove-maintenance]");if(!btn)return;
+  if(!confirm("Restore this page?"))return;
+  try{await api("maintenance/pages/"+btn.dataset.removeMaintenance,{method:"DELETE"});await loadMaintenance();}
+  catch(err){message("pageMaintenanceMessage",err.message);}
+});
+
 $("loginBtn").onclick=async()=>{
   try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value.trim(),password:$("loginPassword").value})});if(d.token){authToken=d.token;sessionStorage.setItem("tz_admin_token",authToken);}currentAdmin=d.admin;await showDashboard();}
   catch(e){message("authMessage",e.message);}
