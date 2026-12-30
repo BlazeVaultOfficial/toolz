@@ -39,18 +39,22 @@ async function handleCreate(request, env) {
   const salt = password ? b64(crypto.getRandomValues(new Uint8Array(16))) : null;
   const hash = password ? await hashPassword(password, salt) : null;
   const now = Math.floor(Date.now()/1000);
+  const days = body.expiresInDays == null ? 30 : Number(body.expiresInDays);
+  if (!Number.isInteger(days) || days < 1 || days > 30) return json({ error: "Regular links can expire from 1 to 30 days. Lifetime links are admin-only." }, 400);
+  const expiresAt = now + days * 86400;
   const id = b64(crypto.getRandomValues(new Uint8Array(16)));
   try {
-    await env.DB.prepare("INSERT INTO links (id, slug, destination_url, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, slug, destination, salt, hash, now).run();
+    await env.DB.prepare("INSERT INTO links (id, slug, destination_url, password_salt, password_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, slug, destination, salt, hash, now, expiresAt).run();
   } catch (e) {
     if (String(e).includes("UNIQUE")) return json({ error: alias ? "That custom code is already taken." : "Please retry creating your link." }, 409);
     return json({ error: "Database error. Please try again later." }, 500);
   }
-  return json({ shortUrl: BASE + "/s/" + encodeURIComponent(slug), protected: !!password });
+  return json({ shortUrl: BASE + "/s/" + encodeURIComponent(slug), protected: !!password, expiresAt });
 }
 async function handleRedirect(request, env, slug) {
-  const row = await env.DB.prepare("SELECT slug, destination_url, password_salt, password_hash, is_active FROM links WHERE slug = ? LIMIT 1").bind(slug).first();
+  const row = await env.DB.prepare("SELECT slug, destination_url, password_salt, password_hash, is_active, expires_at FROM links WHERE slug = ? LIMIT 1").bind(slug).first();
   if (!row || !row.is_active) return html("<!doctype html><title>Link unavailable</title><h2>This short link is unavailable.</h2>", 404);
+  if (row.expires_at != null && Number(row.expires_at) <= Math.floor(Date.now()/1000)) return html("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Link expired | Toolz</title><body style=\"margin:0;min-height:100vh;display:grid;place-items:center;background:#08080d;color:#fff;font:16px system-ui\"><main style=\"padding:28px;background:#101017;border:1px solid #302838;border-radius:16px\"><h2>This short link has expired.</h2><p style=\"color:#938a9b\">Ask the link creator for a new link.</p></main></body></html>", 410);
   if (!row.password_hash) {
     await env.DB.prepare("UPDATE links SET click_count = click_count + 1 WHERE slug = ?").bind(slug).run();
     return Response.redirect(row.destination_url, 302);
