@@ -51,8 +51,8 @@
 <button id="publishBtn" class="btn primary">Publish tool now ↗</button><div id="editorMessage" role="status"></div>
 </div>
 <div id="linksPanel" class="panel hidden">
-<div class="panelhead"><div><h2>URL Shortener Manager</h2><div class="hint">Admins and Owners can manage links, expiry, password protection, status and click statistics.</div></div><button class="btn secondary" id="refreshLinks">Refresh</button></div>
-<div class="stats"><div class="stat"><small>All URLs</small><strong id="linkTotal">—</strong></div><div class="stat"><small>Active</small><strong id="linkActive">—</strong></div><div class="stat"><small>Total clicks</small><strong id="linkClicks">—</strong></div></div><div id="linkLifetime" class="hint" style="margin:-8px 0 14px"></div>
+<div class="panelhead"><div><h2>URL Shortener Manager</h2><div class="hint">View, search, revoke, restore or permanently delete short links.</div></div><button class="btn secondary" id="refreshLinks">Refresh</button></div>
+<div class="stats"><div class="stat"><small>All URLs</small><strong id="linkTotal">—</strong></div><div class="stat"><small>Active</small><strong id="linkActive">—</strong></div><div class="stat"><small>Total clicks</small><strong id="linkClicks">—</strong></div></div>
 <div class="formgrid"><div class="field"><label>Search URL or short code</label><input id="linkSearch" placeholder="Search destination or code"></div><div class="field"><label>Filter</label><select id="linkStatus"><option value="all">All URLs</option><option value="active">Active</option><option value="revoked">Revoked</option></select></div></div>
 <div id="linkMessage" role="status"></div><div id="linkList" class="list"><div class="empty">Loading shortened URLs…</div></div>
 <div class="hint" style="margin-top:12px">Revoked links stop redirecting immediately. Permanent deletion cannot be undone. The list shows up to 250 matching links.</div>
@@ -87,7 +87,7 @@
 <script>
 (() => {
 "use strict";
-const API_BASE = ""; // Use same-origin Cloudflare Pages Functions at /api/admin.
+const API_BASE = "https://toolz-admin-api.lakninduk.workers.dev";
 const $ = id => document.getElementById(id);
 let currentAdmin = null, tools = [], editingSlug = null;
 let authToken = sessionStorage.getItem("tz_admin_token") || "";
@@ -115,7 +115,7 @@ async function showDashboard(){
   $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("maintenanceTab").classList.toggle("hidden",currentAdmin.role!=="owner");
-  $("linksTab").classList.toggle("hidden",!["owner","admin"].includes(currentAdmin.role));
+  $("linksTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
   const results = await Promise.allSettled([loadTools(),loadStats()]);
   if(results[0].status==="rejected"){
@@ -204,7 +204,7 @@ $("adminList").addEventListener("click",async e=>{
 
 // OWNER-ONLY URL SHORTENER MANAGEMENT
 async function loadLinks(){
-  if(!["owner","admin"].includes(currentAdmin.role))return;
+  if(currentAdmin.role!=="owner")return;
   const params=new URLSearchParams({search:$("linkSearch").value.trim(),status:$("linkStatus").value});
   $("linkList").innerHTML='<div class="empty">Loading shortened URLs…</div>';
   try{
@@ -212,13 +212,8 @@ async function loadLinks(){
     $("linkTotal").textContent=d.stats.total;
     $("linkActive").textContent=d.stats.active;
     $("linkClicks").textContent=d.stats.clicks;
-    $("linkLifetime").textContent=Number(d.stats.lifetime||0)+" lifetime links · Admin-managed expiry and password controls";
     const rows=d.links||[];
-    $("linkList").innerHTML=rows.map(x=>{
-      const expiry=x.expires_at==null?"Lifetime":new Date(x.expires_at*1000).toLocaleString();
-      const dateValue=x.expires_at==null?"":new Date(x.expires_at*1000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-      return '<div class="item" style="align-items:flex-start"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz-link-api.lakninduk.workers.dev/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">Open short link</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.is_active?'Active':'Revoked')+' · Expires: '+esc(expiry)+'</small><details style="margin-top:10px"><summary style="cursor:pointer;color:#fbbf24;font-size:11px;font-weight:800">Manage expiry & password</summary><div class="field"><label>Expiry</label><select data-expiry-mode="'+esc(x.slug)+'"><option value="lifetime" '+(x.expires_at==null?'selected':'')+'>Lifetime (no expiry)</option><option value="custom" '+(x.expires_at!=null?'selected':'')+'>Set expiry date</option></select><input type="datetime-local" data-expiry-date="'+esc(x.slug)+'" value="'+dateValue+'" style="margin-top:8px"></div><div class="field"><label>Password action</label><select data-password-action="'+esc(x.slug)+'"><option value="keep">Keep current setting</option><option value="set">Set / replace password</option><option value="remove">Remove password</option></select><input type="password" data-link-password="'+esc(x.slug)+'" minlength="8" maxlength="128" placeholder="New password (8–128 characters)" autocomplete="new-password" style="margin-top:8px"></div><button class="mini" data-link-save="'+esc(x.slug)+'">Save settings</button></details></div><div class="actions"><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>';
-    }).join("")||'<div class="empty">No shortened URLs found.</div>';
+    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz.run.place/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz.run.place/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
   }catch(e){$("linkList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 $("refreshLinks").onclick=loadLinks;
@@ -228,7 +223,6 @@ $("linkSearch").addEventListener("input",()=>{clearTimeout(linkSearchTimer);link
 $("linkList").addEventListener("click",async e=>{
   const toggle=e.target.closest("[data-link-toggle]");
   const del=e.target.closest("[data-link-delete]");
-  const save=e.target.closest("[data-link-save]");
   try{
     if(toggle){
       const active=toggle.dataset.active!=="1";
@@ -241,23 +235,6 @@ $("linkList").addEventListener("click",async e=>{
       if(!confirm("Permanently delete short link "+slug+"? This cannot be undone."))return;
       await api("links/"+encodeURIComponent(slug),{method:"DELETE"});
       message("linkMessage","Short link permanently deleted.",true);
-      await loadLinks();
-    }
-    if(save){
-      const slug=save.dataset.linkSave;
-      const mode=$("linkList").querySelector('[data-expiry-mode="'+CSS.escape(slug)+'"]').value;
-      const date=$("linkList").querySelector('[data-expiry-date="'+CSS.escape(slug)+'"]').value;
-      const passwordAction=$("linkList").querySelector('[data-password-action="'+CSS.escape(slug)+'"]').value;
-      const password=$("linkList").querySelector('[data-link-password="'+CSS.escape(slug)+'"]').value;
-      let expiresAt=null;
-      if(mode==="custom"){
-        if(!date)throw new Error("Choose an expiry date and time.");
-        expiresAt=Math.floor(new Date(date).getTime()/1000);
-        if(!Number.isFinite(expiresAt)||expiresAt<=Math.floor(Date.now()/1000))throw new Error("Expiry must be in the future.");
-      }
-      if(passwordAction==="set"&&(password.length<8||password.length>128))throw new Error("New password must be 8–128 characters.");
-      await api("links/"+encodeURIComponent(slug)+"/settings",{method:"PUT",body:JSON.stringify({expiresAt,passwordAction,password})});
-      message("linkMessage","Link settings saved.",true);
       await loadLinks();
     }
   }catch(err){message("linkMessage",err.message);}
