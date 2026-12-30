@@ -26,17 +26,21 @@ The Admin Studio is deployed with the Toolz Cloudflare Pages Functions. It uses 
 
 Keep this setup key private. It is only used while the database has zero admin accounts. Once the first owner is created, the setup endpoint permanently refuses another initial setup.
 
-## 3A. Connect the URL Shortener database to Admin Studio
+## 3A. Connect the URL Shortener database to the live Admin Worker
 
-The URL Shortener uses its own D1 database. To let the owner manage links from Admin Studio:
+The Admin Studio frontend calls `https://toolz-admin-api.lakninduk.workers.dev`. The live Worker must therefore have its own D1 binding:
 
-1. Open the Cloudflare Pages project serving `toolz.run.place`.
-2. Go to **Settings → Functions → D1 database bindings**.
+1. Open **Workers & Pages → Workers → toolz-admin-api**.
+2. Open **Settings → Bindings → D1 database bindings**.
 3. Add a binding with variable name exactly `LINK_DB`.
-4. Select the same D1 database used by the `toolz-link-api` Worker (the database containing the `links` table).
-5. Add it to Production and redeploy the Pages project.
+4. Select the same D1 database used by the `toolz-link-api` Worker, which contains the `links` and `unlock_attempts` tables.
+5. Save and redeploy the Worker.
 
-The repository's Pages Functions API now supports both Admin and Owner access to URL management, including search, click counts, password changes, expiry changes, lifetime links, revoke/restore and deletion. The currently configured Admin Studio frontend still calls the separate `toolz-admin-api` Worker, so those capabilities will become live only after the same API changes are deployed to that Worker. Keep the `LINK_DB` binding on whichever runtime serves `/api/admin/links`.
+Keep the existing `DB` binding unchanged. It contains Admin accounts, sessions, tools and maintenance rules. Do not point `DB` at the shortener database. The URL manager must use `env.LINK_DB` for all short-link queries.
+
+The integration snippets and exact insertion point are documented in `cloudflare/admin-api/URL-MANAGER-INTEGRATION.md`. The Admin Studio UI now exposes URL management to both Admin and Owner accounts. The API must also be updated on the live `toolz-admin-api` Worker before the new controls will work.
+
+If you separately use the Cloudflare Pages Functions API, it has its own `LINK_DB` binding requirement under the Pages project's **Settings → Functions → D1 database bindings**.
 
 4. Create the owner account
 
