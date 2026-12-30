@@ -13,8 +13,7 @@ This directory contains the Cloudflare Worker and D1 schema for Toolz Link.
 
 1. In Cloudflare, create a D1 database named `toolz-link-db`.
 2. Copy its database ID into `wrangler.toml`.
-3. From this directory, apply the migration:
-   `npx wrangler d1 migrations apply toolz-link-db --remote`
+3. Apply both migrations to the D1 database in order (0001, then 0002), using the Cloudflare D1 Console or Wrangler. The second migration adds `expires_at`.
 4. Deploy the Worker:
    `npx wrangler deploy`
 5. Add the custom domain `api.toolz.run.place` to the Worker.
@@ -31,6 +30,7 @@ The frontend expects the API at `https://api.toolz.run.place`. The short-link ha
 - Optional password protection using PBKDF2-SHA-256 with a unique random salt.
 - Password verification before redirect.
 - Per-link, per-visitor failed-unlock attempt throttling.
+- User-selected expiration from 1 to 30 days, enforced by the Worker. Expired links return HTTP 410 and cannot redirect or unlock.
 - Click counter for successful redirects.
 
 ## Before public launch
