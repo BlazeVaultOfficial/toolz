@@ -26,7 +26,7 @@ The Admin Studio is deployed with the Toolz Cloudflare Pages Functions. It uses 
 
 Keep this setup key private. It is only used while the database has zero admin accounts. Once the first owner is created, the setup endpoint permanently refuses another initial setup.
 
-## ## 3A. Connect the URL Shortener database to Admin Studio
+## 3A. Connect the URL Shortener database to Admin Studio
 
 The URL Shortener uses its own D1 database. To let the owner manage links from Admin Studio:
 
@@ -36,7 +36,7 @@ The URL Shortener uses its own D1 database. To let the owner manage links from A
 4. Select the same D1 database used by the `toolz-link-api` Worker (the database containing the `links` table).
 5. Add it to Production and redeploy the Pages project.
 
-The URL Shortener Manager tab is owner-only. It can list/search links, show click counts and password protection, revoke/restore links, and permanently delete links. If the binding is missing, the tab reports a configuration error rather than affecting the public shortener.
+The URL Shortener Manager is available to both Admin and Owner accounts. It can search links, view click counts and password status, set or remove link passwords, change expiry dates, create lifetime links, revoke/restore links, and permanently delete links. Admin and Owner permissions are checked by the API. If the binding is missing, the manager reports a configuration error rather than affecting the public shortener.
 
 4. Create the owner account
 
