@@ -2,7 +2,7 @@ export async function onRequest(context) {
   const request = context.request;
   // Maintenance gate: fail open if the status API is temporarily unavailable.
   const path = new URL(request.url).pathname;
-  if (request.method === "GET" && !path.startsWith("/admin") && !path.startsWith("/api/")) {
+  if (request.method === "GET" && (request.headers.get("Accept") || "").includes("text/html") && !path.startsWith("/admin") && !path.startsWith("/api/")) {
     try {
       const statusUrl = new URL("https://toolz-admin-api.lakninduk.workers.dev/api/maintenance/status");
       statusUrl.searchParams.set("path", path);
