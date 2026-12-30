@@ -115,7 +115,7 @@ async function showDashboard(){
   $("who").textContent=currentAdmin.username+" · "+currentAdmin.role;
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("maintenanceTab").classList.toggle("hidden",currentAdmin.role!=="owner");
-  $("linksTab").classList.toggle("hidden",currentAdmin.role!=="owner");
+  $("linksTab").classList.toggle("hidden",!["owner","admin"].includes(currentAdmin.role));
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
   const results = await Promise.allSettled([loadTools(),loadStats()]);
   if(results[0].status==="rejected"){
@@ -202,9 +202,9 @@ $("adminList").addEventListener("click",async e=>{
   catch(err){message("adminMessage",err.message);}
 });
 
-// OWNER-ONLY URL SHORTENER MANAGEMENT
+// ADMIN + OWNER URL SHORTENER MANAGEMENT
 async function loadLinks(){
-  if(currentAdmin.role!=="owner")return;
+  if(!["owner","admin"].includes(currentAdmin.role))return;
   const params=new URLSearchParams({search:$("linkSearch").value.trim(),status:$("linkStatus").value});
   $("linkList").innerHTML='<div class="empty">Loading shortened URLs…</div>';
   try{
@@ -213,7 +213,7 @@ async function loadLinks(){
     $("linkActive").textContent=d.stats.active;
     $("linkClicks").textContent=d.stats.clicks;
     const rows=d.links||[];
-    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz.run.place/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz.run.place/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
+    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz-link-api.lakninduk.workers.dev/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz-link-api…/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.expires_at==null?'Lifetime':('Expires '+new Date(x.expires_at*1000).toLocaleString()))+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini" data-link-settings="'+esc(x.slug)+'">Settings</button><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
   }catch(e){$("linkList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 $("refreshLinks").onclick=loadLinks;
@@ -221,9 +221,33 @@ $("linkStatus").onchange=loadLinks;
 let linkSearchTimer;
 $("linkSearch").addEventListener("input",()=>{clearTimeout(linkSearchTimer);linkSearchTimer=setTimeout(loadLinks,300);});
 $("linkList").addEventListener("click",async e=>{
+  const settings=e.target.closest("[data-link-settings]");
   const toggle=e.target.closest("[data-link-toggle]");
   const del=e.target.closest("[data-link-delete]");
   try{
+    if(settings){
+      const slug=settings.dataset.linkSettings;
+      const expiry=prompt("Expiry: enter LIFETIME or a future date in YYYY-MM-DD format.");
+      if(expiry===null)return;
+      let expiresAt=null;
+      if(expiry.trim().toUpperCase()!=="LIFETIME"){
+        const parsed=Date.parse(expiry.trim()+"T23:59:59Z");
+        if(!Number.isFinite(parsed)||parsed<=Date.now()){message("linkMessage","Enter LIFETIME or a valid future date (YYYY-MM-DD).");return;}
+        expiresAt=Math.floor(parsed/1000);
+      }
+      const passwordAction=(prompt("Password setting: KEEP, REMOVE, or SET","KEEP")||"").trim().toLowerCase();
+      if(!["keep","remove","set"].includes(passwordAction)){message("linkMessage","Settings cancelled: choose KEEP, REMOVE or SET.");return;}
+      const body={expiresAt,passwordAction};
+      if(passwordAction==="set"){
+        const password=prompt("Enter the new link password (8-128 characters):");
+        if(password===null)return;
+        if(password.length<8||password.length>128){message("linkMessage","Password must be 8-128 characters.");return;}
+        body.password=password;
+      }
+      await api("links/"+encodeURIComponent(slug)+"/settings",{method:"PUT",body:JSON.stringify(body)});
+      message("linkMessage","Link settings updated.",true);
+      await loadLinks();
+    }
     if(toggle){
       const active=toggle.dataset.active!=="1";
       await api("links/"+encodeURIComponent(toggle.dataset.linkToggle)+"/status",{method:"POST",body:JSON.stringify({active})});
