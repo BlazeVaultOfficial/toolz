@@ -66,7 +66,7 @@ async function handleRedirect(request, env, slug) {
   await env.DB.prepare("INSERT INTO unlock_attempts (slug, visitor_hash, attempted_at) VALUES (?, ?, ?)").bind(slug, visitorHash, Math.floor(Date.now()/1000)).run();
   const candidate = await hashPassword(password, row.password_salt);
   const a = encoder.encode(candidate), b = encoder.encode(row.password_hash);
-  const valid = a.length === b.length && crypto.subtle.timingSafeEqual ? crypto.subtle.timingSafeEqual(a,b) : candidate === row.password_hash;
+  let diff = a.length ^ b.length;\n  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);\n  const valid = diff === 0;
   if (!valid) return page(slug, "Incorrect password. Please try again.");
   await env.DB.prepare("UPDATE links SET click_count = click_count + 1 WHERE slug = ?").bind(slug).run();
   return Response.redirect(row.destination_url, 303);
