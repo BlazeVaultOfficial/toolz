@@ -26,7 +26,8 @@ The frontend expects the API at `https://api.toolz.run.place`. The short-link ha
 ## Current functionality
 
 - Create random short codes or custom aliases.
-- Accept only HTTP and HTTPS destinations.
+- Accept HTTP and HTTPS destinations with or without a scheme; missing schemes default to `https://`.
+- Accept destination URLs up to 8,192 characters.
 - Optional password protection using PBKDF2-SHA-256 with a unique random salt.
 - Password verification before redirect.
 - Per-link, per-visitor failed-unlock attempt throttling.
