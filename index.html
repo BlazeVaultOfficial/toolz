@@ -369,7 +369,7 @@
       const categoryCounts=filters.map(button=>({button,node:button.querySelector(".side-count"),key:button.dataset.category}));
       categoryCounts.forEach(item=>{
         if(!item.node)return;
-        const total=item.key==="all"?cards.length:cards.filter(card=>(card.dataset.category||"").split(/\\s+/).includes(item.key)).length;
+        const total=item.key==="all"?cards.length:cards.filter(card=>(card.dataset.category||"").split(/\s+/).includes(item.key)).length;
         item.node.textContent=String(total);
       });
       if(totalLabel)totalLabel.textContent=cards.length+" TOOLS · FREE";
