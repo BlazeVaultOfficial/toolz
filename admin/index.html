@@ -108,7 +108,7 @@ async function showDashboard(){
   $("adminsTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("maintenanceTab").classList.toggle("hidden",currentAdmin.role!=="owner");
   $("adminCount").textContent=currentAdmin.role==="owner"?"…":"Owner only";
-  const results = await Promise.allSettled([loadTools(),loadStats(),currentAdmin.role==="owner"?loadMaintenance():Promise.resolve()]);
+  const results = await Promise.allSettled([loadTools(),loadStats()]);
   if(results[0].status==="rejected"){
     $("toolList").innerHTML='<div class="empty">Could not load tools: '+esc(results[0].reason?.message||"Unknown error")+'</div>';
   }
@@ -118,6 +118,7 @@ async function showDashboard(){
     $("adminCount").textContent="Stats unavailable";
     console.error("Admin stats loading failed:",results[1].reason);
   }
+  if(currentAdmin.role==="owner"){try{await loadMaintenance();}catch(e){$("maintenanceState").textContent="Maintenance API not deployed";console.error(e);}}
 }
 async function loadStats(){
   const d=await api("me");$("totalTools").textContent=d.stats.total;$("publishedTools").textContent=d.stats.published;
@@ -191,6 +192,42 @@ $("adminList").addEventListener("click",async e=>{
   try{await api("admins/"+btn.dataset.removeAdmin,{method:"DELETE"});await loadAdmins();await loadStats();}
   catch(err){message("adminMessage",err.message);}
 });
+
+// OWNER-ONLY MAINTENANCE CONTROLS
+const staticPages=["/","/about-developer/","/contacts/","/privacy/","/guides/","/global-tv/","/global-radio/","/world-live-cams/","/internet-speed-test/","/image-privacy-scanner-pro/","/url-encoder-decoder/","/json-master/"];
+function pageOptions(){
+  const paths=[...new Set([...staticPages,...tools.map(t=>"/tools/"+t.slug+"/")])].sort();
+  $("maintenancePagePath").innerHTML=paths.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
+}
+async function loadMaintenance(){
+  if(currentAdmin.role!=="owner")return;
+  const d=await api("maintenance");
+  $("siteMaintenanceEnabled").value=d.site?.enabled?"1":"0";
+  $("siteMaintenanceType").value=d.site?.screen_type||"maintenance";
+  $("maintenanceState").textContent=d.site?.enabled?"Whole website is in maintenance":"Website is online";
+  pageOptions();
+  const rules=d.pages||[];
+  $("maintenancePageList").innerHTML=rules.map(r=>'<div class="item"><div class="itemicon">⛔</div><div class="itembody"><strong>'+esc(r.page_path)+'</strong><small>'+(r.screen_type==="deactivated"?"Temporarily Deactivated":"Under Maintenance")+'</small></div><div class="actions"><button class="mini del" data-remove-maintenance="'+r.id+'">Enable page</button></div></div>').join("")||'<div class="empty">No individual pages are disabled.</div>';
+}
+$("saveSiteMaintenance").onclick=async()=>{
+  const btn=$("saveSiteMaintenance");btn.disabled=true;
+  try{await api("maintenance/site",{method:"PUT",body:JSON.stringify({enabled:$("siteMaintenanceEnabled").value==="1",screenType:$("siteMaintenanceType").value})});message("siteMaintenanceMessage","Website maintenance setting saved.",true);await loadMaintenance();}
+  catch(e){message("siteMaintenanceMessage",e.message);}
+  finally{btn.disabled=false;}
+};
+$("addPageMaintenance").onclick=async()=>{
+  const btn=$("addPageMaintenance");btn.disabled=true;
+  try{await api("maintenance/pages",{method:"POST",body:JSON.stringify({pagePath:$("maintenancePagePath").value,screenType:$("pageMaintenanceType").value})});message("pageMaintenanceMessage","Page disabled.",true);await loadMaintenance();}
+  catch(e){message("pageMaintenanceMessage",e.message);}
+  finally{btn.disabled=false;}
+};
+$("maintenancePageList").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-remove-maintenance]");if(!btn)return;
+  if(!confirm("Restore this page?"))return;
+  try{await api("maintenance/pages/"+btn.dataset.removeMaintenance,{method:"DELETE"});await loadMaintenance();}
+  catch(err){message("pageMaintenanceMessage",err.message);}
+});
+
 $("loginBtn").onclick=async()=>{
   try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value.trim(),password:$("loginPassword").value})});if(d.token){authToken=d.token;sessionStorage.setItem("tz_admin_token",authToken);}currentAdmin=d.admin;await showDashboard();}
   catch(e){message("authMessage",e.message);}
