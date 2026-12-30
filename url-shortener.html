@@ -43,7 +43,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:#75
 <section class="features"><article class="feature"><b>⚡ Simple links</b><p>Create compact links that are easy to share and remember.</p></article><article class="feature"><b>🔐 Optional password</b><p>Visitors must enter the correct password before they are redirected.</p></article><article class="feature"><b>🛡️ Safer by design</b><p>Passwords are stored as derived hashes, never as plain text.</p></article></section>
 <footer>© 2026 Toolz · Free online tools</footer>
 <script>
-const API_BASE = "https://toolz-link-api.YOUR-SUBDOMAIN.workers.dev";
+const API_BASE = "https://api.toolz.run.place";
 const form=document.getElementById("shortForm"),protect=document.getElementById("protect"),passwordField=document.getElementById("passwordField"),password=document.getElementById("linkPassword"),statusBox=document.getElementById("status"),result=document.getElementById("result"),shortUrl=document.getElementById("shortUrl"),submitBtn=document.getElementById("submitBtn");
 protect.addEventListener("change",()=>{passwordField.hidden=!protect.checked;password.required=protect.checked;if(!protect.checked)password.value=""});
 function showStatus(type,message){statusBox.className="status "+type;statusBox.textContent=message}
