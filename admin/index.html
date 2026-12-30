@@ -87,7 +87,7 @@
 <script>
 (() => {
 "use strict";
-const API_BASE = "https://toolz-admin-api.lakninduk.workers.dev";
+const API_BASE = ""; // Use same-origin Cloudflare Pages Functions at /api/admin.
 const $ = id => document.getElementById(id);
 let currentAdmin = null, tools = [], editingSlug = null;
 let authToken = sessionStorage.getItem("tz_admin_token") || "";
