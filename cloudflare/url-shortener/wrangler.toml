@@ -1,0 +1,12 @@
+name = "toolz-link-api"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "toolz-link-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Bind this Worker to api.toolz.run.place and toolz.run.place/s/*
+# Configure these routes in the Cloudflare dashboard after deploying.
