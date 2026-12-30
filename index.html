@@ -181,11 +181,11 @@
       <nav class="top-nav" aria-label="Main navigation">
         <a href="#tools" class="active">Tools</a>
         <a href="#categories">Categories</a>
-        <a href="#why-toolz">Why Toolz</a>
+        <a href="/guides/">Guides</a><a href="#why-toolz">Why Toolz</a>
         <a href="#about-toolz">About</a>
       </nav>
       <div class="top-spacer"></div>
-      <span class="top-note">16 TOOLS · FREE</span>
+      <span class="top-note" id="toolTotalLabel">FREE ONLINE TOOLS</span>
       <a class="top-cta" href="#tools">Explore tools ↗</a>
     </div>
   </header>
@@ -322,8 +322,8 @@
     <div class="footer-inner">
       <div class="footer-top">
         <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">T</span><span>toolz<b>.run.place</b></span></a><p>A practical collection of online tools for everyday digital tasks. Made in Sri Lanka.</p></div>
-        <div class="footer-col"><h4>Explore</h4><a href="#tools">All tools</a><a href="#categories">Categories</a><a href="/global-tv/">Global TV</a></div>
-        <div class="footer-col"><h4>Toolz</h4><a href="#about-toolz">About Toolz</a><a href="/about-developer/">About the Developer</a><a href="/contacts/">Contact</a></div>
+        <div class="footer-col"><h4>Explore</h4><a href="#tools">All tools</a><a href="#categories">Categories</a><a href="/guides/">Free guides</a><a href="/global-tv/">Global TV</a></div>
+        <div class="footer-col"><h4>Toolz</h4><a href="#about-toolz">About Toolz</a><a href="/guides/">Guides</a><a href="/about-developer/">About the Developer</a><a href="/contacts/">Contact</a></div>
         <div class="footer-col"><h4>Information</h4><a href="/privacy/">Privacy Policy</a><a href="/contacts/">Support &amp; feedback</a></div>
       </div>
       <div class="footer-bottom"><span>© <span id="year">2026</span> <strong>toolz.run.place</strong>. All rights reserved.</span><span>Created by <strong>Prabhasha Laknindu</strong> · 🇱🇰 Sri Lanka</span></div>
@@ -365,6 +365,14 @@
       const empty=document.getElementById("emptyState");
       const filters=[...document.querySelectorAll(".side-link[data-category]")];
       const count=document.getElementById("resultCount");
+      const totalLabel=document.getElementById("toolTotalLabel");
+      const categoryCounts=filters.map(button=>({button,node:button.querySelector(".side-count"),key:button.dataset.category}));
+      categoryCounts.forEach(item=>{
+        if(!item.node)return;
+        const total=item.key==="all"?cards.length:cards.filter(card=>(card.dataset.category||"").split(/\\s+/).includes(item.key)).length;
+        item.node.textContent=String(total);
+      });
+      if(totalLabel)totalLabel.textContent=cards.length+" TOOLS · FREE";
       let active="all";
 
       function applyFilters(){
