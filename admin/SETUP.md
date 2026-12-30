@@ -36,7 +36,7 @@ The URL Shortener uses its own D1 database. To let the owner manage links from A
 4. Select the same D1 database used by the `toolz-link-api` Worker (the database containing the `links` table).
 5. Add it to Production and redeploy the Pages project.
 
-The URL Shortener Manager is available to both Admin and Owner accounts. It can search links, view click counts and password status, set or remove link passwords, change expiry dates, create lifetime links, revoke/restore links, and permanently delete links. Admin and Owner permissions are checked by the API. If the binding is missing, the manager reports a configuration error rather than affecting the public shortener.
+The repository's Pages Functions API now supports both Admin and Owner access to URL management, including search, click counts, password changes, expiry changes, lifetime links, revoke/restore and deletion. The currently configured Admin Studio frontend still calls the separate `toolz-admin-api` Worker, so those capabilities will become live only after the same API changes are deployed to that Worker. Keep the `LINK_DB` binding on whichever runtime serves `/api/admin/links`.
 
 4. Create the owner account
 
