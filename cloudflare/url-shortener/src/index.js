@@ -27,8 +27,10 @@ async function handleCreate(request, env) {
   const origin = request.headers.get("Origin");
   if (origin && origin !== BASE) return json({ error: "Origin not allowed." }, 403);
   let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
-  const destination = safeDestination(body.url);
-  if (!destination || destination.length > 2048) return json({ error: "Enter a valid HTTP or HTTPS URL (maximum 2048 characters)." }, 400);
+  const rawUrl = typeof body.url === "string" ? body.url.trim() : "";
+  const normalizedUrl = rawUrl && /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawUrl) ? rawUrl : (rawUrl ? "https://" + rawUrl : "");
+  const destination = safeDestination(normalizedUrl);
+  if (!destination || destination.length > 8192) return json({ error: "Enter a valid HTTP or HTTPS URL (maximum 8192 characters)." }, 400);
   const alias = body.alias == null || body.alias === "" ? null : body.alias;
   if (alias && !validSlug(alias)) return json({ error: "Custom code must be 3-30 characters using letters, numbers, hyphens or underscores." }, 400);
   const password = body.password;
