@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid #e7b5b0;outline-offset:3px}
       const data = await response.json();
       if (!data || data.active !== true) {
         stateText.textContent = "Service restored";
-        location.replace(returnPath + (returnPath.includes("?") ? "&" : "?") + "maintenance_return=1");
+        location.replace(returnPath);
         return;
       }
       const deactivated = data.screenType === "deactivated";
