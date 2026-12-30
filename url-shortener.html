@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08080d">
+<title>URL Shortener with Password Protection | Toolz</title>
+<meta name="description" content="Shorten long URLs with Toolz. Create shareable short links and optionally protect them with a password.">
+<link rel="canonical" href="https://toolz.run.place/url-shortener.html">
+<link rel="stylesheet" href="/toolz-architecture.css">
+<style>
+:root{color-scheme:dark;--bg:#08080d;--panel:#101017;--line:#302838;--muted:#938a9b;--orange:#f59e0b;--purple:#a855f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}.top{position:sticky;top:0;background:#08080deF;border-bottom:1px solid var(--line);backdrop-filter:blur(16px);z-index:5}
+.nav{max-width:980px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between}.logo{font-weight:900;font-size:19px}.logo span{color:var(--orange)}
+.btn{border:1px solid var(--line);background:#17151d;padding:9px 13px;border-radius:9px;font-weight:750;font-size:12px}
+.hero{text-align:center;padding:48px 18px 20px}.eyebrow{color:#d5b6ef;font-size:10px;font-weight:900;letter-spacing:1.5px}.hero h1{font-size:clamp(34px,6vw,52px);letter-spacing:-2px;margin:12px 0}.hero h1 span{background:linear-gradient(90deg,var(--orange),#c084fc);color:transparent;background-clip:text}.hero p{max-width:600px;margin:auto;color:var(--muted);font-size:14px;line-height:1.7}
+.panel{max-width:680px;margin:24px auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+label{display:block;margin:0 0 8px;color:#c6bdcc;font-size:11px;font-weight:850;letter-spacing:.5px}
+input{width:100%;padding:14px;border:1px solid #403348;border-radius:10px;background:#09090f;color:#fff;outline:none;font:inherit;font-size:14px}input:focus{border-color:var(--orange);box-shadow:0 0 0 3px #f59e0b18}
+.field{margin-bottom:17px}.hint{color:#8d8394;font-size:11px;margin-top:7px;line-height:1.5}
+.check{display:flex;align-items:center;gap:9px;margin:8px 0 16px;color:#c9c1d0;font-size:12px}.check input{width:17px;height:17px;accent-color:var(--orange)}
+.primary{width:100%;border:0;border-radius:10px;padding:14px;background:linear-gradient(100deg,var(--orange),#d97706);color:#17120a;font-size:13px;font-weight:950;cursor:pointer}.primary:disabled{opacity:.55;cursor:wait}
+.status{display:none;margin-top:15px;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}.status.error{display:block;background:#281315;border:1px solid #633036;color:#fecaca}.status.success{display:block;background:#102319;border:1px solid #24583a;color:#bbf7d0}
+.result{display:none;margin-top:18px;padding:15px;border:1px solid #49351f;border-radius:12px;background:#17130f}.result small{color:#b9a88f;font-weight:800}.result a{display:block;margin:7px 0;word-break:break-all;color:#fbbf24;font-size:14px}.copy{border:1px solid #5b4528;background:#21190f;border-radius:8px;padding:8px 12px;color:#ffcf78;font-weight:800;cursor:pointer}
+.features{max-width:850px;margin:30px auto 55px;padding:0 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.feature{padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:13px}.feature b{font-size:12px}.feature p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+footer{text-align:center;border-top:1px solid var(--line);padding:25px;color:#756b7d;font-size:11px}
+@media(max-width:600px){.panel{margin:18px 14px;padding:18px}.features{grid-template-columns:1fr}.hero{padding-top:35px}}
+</style></head>
+<body>
+<header class="top"><nav class="nav"><a class="logo" href="/">toolz<span>.run.place</span></a><a class="btn" href="/">← All Tools</a></nav></header>
+<section class="hero"><div class="eyebrow">LINK MANAGEMENT · FREE URL TOOL</div><h1>Make links <span>short & secure.</span></h1><p>Turn long URLs into simple shareable links. Add an optional password when you want to restrict who can open a destination.</p></section>
+<main class="panel">
+<form id="shortForm">
+<div class="field"><label for="longUrl">LONG URL</label><input id="longUrl" type="url" placeholder="https://example.com/your-long-page" required maxlength="2048" autocomplete="url"><div class="hint">Only valid HTTP and HTTPS web addresses are accepted.</div></div>
+<div class="field"><label for="alias">CUSTOM SHORT CODE <span style="color:#817788;font-weight:500">(OPTIONAL)</span></label><input id="alias" type="text" placeholder="my-link" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}"><div class="hint">Use 3 to 30 letters, numbers, hyphens or underscores.</div></div>
+<label class="check"><input id="protect" type="checkbox"> Protect this link with a password</label>
+<div class="field" id="passwordField" hidden><label for="linkPassword">LINK PASSWORD</label><input id="linkPassword" type="password" minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="new-password"><div class="hint">Share this password separately from the short link.</div></div>
+<button class="primary" id="submitBtn" type="submit">Create short link</button>
+</form>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="result" class="result"><small>YOUR SHORT LINK</small><a id="shortUrl" href="#" target="_blank" rel="noopener"></a><button class="copy" id="copyBtn" type="button">Copy link</button></div>
+</main>
+<section class="features"><article class="feature"><b>⚡ Simple links</b><p>Create compact links that are easy to share and remember.</p></article><article class="feature"><b>🔐 Optional password</b><p>Visitors must enter the correct password before they are redirected.</p></article><article class="feature"><b>🛡️ Safer by design</b><p>Passwords are stored as derived hashes, never as plain text.</p></article></section>
+<footer>© 2026 Toolz · Free online tools</footer>
+<script>
+const API_BASE = "https://toolz-link-api.YOUR-SUBDOMAIN.workers.dev";
+const form=document.getElementById("shortForm"),protect=document.getElementById("protect"),passwordField=document.getElementById("passwordField"),password=document.getElementById("linkPassword"),statusBox=document.getElementById("status"),result=document.getElementById("result"),shortUrl=document.getElementById("shortUrl"),submitBtn=document.getElementById("submitBtn");
+protect.addEventListener("change",()=>{passwordField.hidden=!protect.checked;password.required=protect.checked;if(!protect.checked)password.value=""});
+function showStatus(type,message){statusBox.className="status "+type;statusBox.textContent=message}
+form.addEventListener("submit",async e=>{e.preventDefault();result.style.display="none";statusBox.className="status";const url=document.getElementById("longUrl").value.trim();const alias=document.getElementById("alias").value.trim();if(protect.checked&&password.value.length<8){showStatus("error","Password must contain at least 8 characters.");return}try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Only HTTP and HTTPS URLs are supported.");}catch{showStatus("error","Please enter a valid HTTP or HTTPS URL.");return}submitBtn.disabled=true;submitBtn.textContent="Creating…";try{const response=await fetch(API_BASE+"/api/links",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,alias:alias||undefined,password:protect.checked?password.value:undefined})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to create link.");shortUrl.href=data.shortUrl;shortUrl.textContent=data.shortUrl;result.style.display="block";showStatus("success","Your short link has been created.");form.reset();passwordField.hidden=true;password.required=false}catch(err){showStatus("error",err.message||"Network error. Please try again.")}finally{submitBtn.disabled=false;submitBtn.textContent="Create short link"}});
+document.getElementById("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(shortUrl.href);document.getElementById("copyBtn").textContent="Copied!"}catch{showStatus("error","Copy failed. Please copy the link manually.")}});
+</script></body></html>
