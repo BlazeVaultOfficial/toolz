@@ -769,7 +769,7 @@ async function handle(request, env) {
         if (!Number.isSafeInteger(id) || id < 1) return fail("Invalid feedback ID.");
         let body;
         try { body = await readBody(request, 5000); } catch (e) { return fail(e.message); }
-        const reply = typeof body?.reply === "string" ? body.reply.replace(/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g, " ").trim().slice(0, 1000) : "";
+        const reply = typeof body?.reply === "string" ? body.reply.replace(/[\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g, " ").trim().slice(0, 1000) : "";
         if (!reply) return fail("Write a reply before sending.");
         const repliedAt = now();
         const result = await env.DB.prepare("UPDATE feedback SET reply=?,replied_at=? WHERE id=?").bind(reply, repliedAt, id).run();
