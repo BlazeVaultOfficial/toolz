@@ -230,6 +230,16 @@ $("linkList").addEventListener("click",async e=>{
   const toggle=e.target.closest("[data-link-toggle]");
   const del=e.target.closest("[data-link-delete]");
   try{
+    if(edit){
+      const slug=edit.dataset.linkEdit;
+      const current=rowsCache.get(slug)?.destination_url||"";
+      const destination=prompt("Update destination URL for "+slug,current);
+      if(destination===null)return;
+      let parsed;try{parsed=new URL(destination.trim());}catch{message("linkMessage","Enter a valid destination URL.");return;}
+      if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password){message("linkMessage","Only valid HTTP or HTTPS destination URLs are allowed.");return;}
+      await api("links/"+encodeURIComponent(slug),{method:"PUT",body:JSON.stringify({destinationUrl:parsed.href})});
+      message("linkMessage","Destination URL updated.",true);await loadLinks();return;
+    }
     if(settings){
       const slug=settings.dataset.linkSettings;
       const expiry=prompt("Expiry: enter LIFETIME or a future date in YYYY-MM-DD format.");
@@ -268,6 +278,19 @@ $("linkList").addEventListener("click",async e=>{
     }
   }catch(err){message("linkMessage",err.message);}
 });
+
+$("createLinkBtn").onclick=async()=>{
+  const url=$("linkNewUrl").value.trim(),alias=$("linkNewAlias").value.trim(),password=$("linkNewPassword").value,expiry=$("linkNewExpiry").value;
+  if(!url){message("linkMessage","Enter a destination URL.");return;}
+  if(password&&(password.length<8||password.length>128)){message("linkMessage","Password must be 8-128 characters.");return;}
+  const btn=$("createLinkBtn");btn.disabled=true;
+  try{
+    const d=await api("links",{method:"POST",body:JSON.stringify({url,alias,password:password||null,expiresInDays:expiry==="lifetime"?null:Number(expiry)})});
+    $("linkNewUrl").value="";$("linkNewAlias").value="";$("linkNewPassword").value="";
+    message("linkMessage","Short URL created: "+d.shortUrl,true);await loadLinks();
+  }catch(e){message("linkMessage",e.message);}
+  finally{btn.disabled=false;}
+};
 
 // OWNER-ONLY MAINTENANCE CONTROLS
 const staticPages=["/","/about-developer/","/contacts/","/privacy/","/guides/","/global-tv/","/global-radio/","/world-live-cams/","/internet-speed-test/","/image-privacy-scanner-pro/","/url-encoder-decoder/","/json-master/"];
