@@ -554,6 +554,15 @@ async function handle(request, env) {
   }
 
 
+  // Public reply lookup for the anonymous visitor browser.
+  if (path === "/api/feedback/replies" && method === "GET") {
+    const visitorId = url.searchParams.get("visitorId") || "";
+    if (!/^[a-f0-9-]{16,80}$/i.test(visitorId)) return fail("Invalid feedback session.", 400);
+    const visitorHash = await hash(visitorId);
+    const rows = await env.DB.prepare("SELECT id,tool_slug,tool_name,rating,reply,replied_at FROM feedback WHERE visitor_hash=? AND length(reply)>0 ORDER BY replied_at DESC LIMIT 30").bind(visitorHash).all();
+    return json({ replies: rows.results || [] });
+  }
+
   // PUBLIC TOOL FEEDBACK
   if (path === "/api/feedback" && method === "POST") {
     let body;
@@ -751,9 +760,21 @@ async function handle(request, env) {
         if (["new", "reviewed", "archived"].includes(status)) { conditions.push("status=?"); values.push(status); }
         if (search) { conditions.push("(tool_name LIKE ? OR tool_slug LIKE ? OR comment LIKE ?)"); values.push("%"+search+"%","%"+search+"%","%"+search+"%"); }
         const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
-        const rows = await env.DB.prepare("SELECT id,tool_slug,tool_name,rating,comment,status,created_at FROM feedback"+where+" ORDER BY created_at DESC LIMIT 100").bind(...values).all();
+        const rows = await env.DB.prepare("SELECT id,tool_slug,tool_name,rating,comment,reply,replied_at,status,created_at FROM feedback"+where+" ORDER BY created_at DESC LIMIT 100").bind(...values).all();
         const stats = await env.DB.prepare("SELECT COUNT(*) AS total,ROUND(AVG(rating),2) AS average,SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS new_count FROM feedback").first();
         return json({feedback:rows.results||[],stats:{total:Number(stats?.total||0),average:Number(stats?.average||0),new:Number(stats?.new_count||0)}});
+      }
+      if (parts[1] && parts[2] === "reply" && method === "POST") {
+        const id = Number(parts[1]);
+        if (!Number.isSafeInteger(id) || id < 1) return fail("Invalid feedback ID.");
+        let body;
+        try { body = await readBody(request, 5000); } catch (e) { return fail(e.message); }
+        const reply = typeof body?.reply === "string" ? body.reply.replace(/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g, " ").trim().slice(0, 1000) : "";
+        if (!reply) return fail("Write a reply before sending.");
+        const repliedAt = now();
+        const result = await env.DB.prepare("UPDATE feedback SET reply=?,replied_at=? WHERE id=?").bind(reply, repliedAt, id).run();
+        if (!result.meta?.changes) return fail("Feedback not found.", 404);
+        return json({ ok: true, replied_at: repliedAt });
       }
       if (parts[1] && parts[2] === "status" && method === "POST") {
         const id=Number(parts[1]); if(!Number.isSafeInteger(id)||id<1)return fail("Invalid feedback ID.");
