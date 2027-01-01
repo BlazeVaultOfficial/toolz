@@ -10,11 +10,12 @@ on:
       - "admin/migrations/0006_whatsapp_tool_management.sql"
       - ".github/workflows/whatsapp-bridge-check.yml"
   push:
-    branches: ["feature/whatsapp-tool-management"]
+    branches: ["feature/whatsapp-menu-cms"]
     paths:
       - "cloudflare/admin-api/worker.js"
       - "admin/schema.sql"
       - "admin/migrations/0005_whatsapp_webhook_events.sql"
+      - "admin/migrations/0006_whatsapp_tool_management.sql"
       - ".github/workflows/whatsapp-bridge-check.yml"
 
 jobs:
