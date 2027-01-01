@@ -599,7 +599,7 @@ async function notifyFeedbackVisitor(env, feedback, reply) {
       if (await sendPushToSubscription(env, row, {
         title: "Toolz replied",
         body: "A reply to your feedback is ready.",
-        url: ORIGIN + "/tools/" + encodeURIComponent(feedback.tool_slug) + "/?feedback=replies"
+        url: ORIGIN + "/" + encodeURIComponent(feedback.tool_slug) + "/?feedback=replies"
       })) sent++;
     } catch (error) {
       console.error("FEEDBACK_PUSH_ERROR:", error?.message || error);
