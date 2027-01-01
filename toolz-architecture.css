@@ -206,13 +206,14 @@ body:before{background:radial-gradient(ellipse at 8% 5%,rgba(201,130,125,.12),tr
 }
 
 
-/* Site-wide Toolz brand image */
-:where(.brand-mark,.brand-logo,.logo-mark){
-  background-image:url('/toolz-logo.jpg')!important;
-  background-position:center!important;
-  background-size:cover!important;
-  background-repeat:no-repeat!important;
-  color:transparent!important;
-  font-size:0!important;
-  overflow:hidden;
+/* Site-wide Toolz brand image: replace the old letter/play badge, keep wordmark text intact. */
+:where(.brand-mark,.brand-badge,.logo-mark,.brand-icon,.brand-symbol){
+  background: url('/toolz-logo.jpg') center / cover no-repeat !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  text-shadow: none !important;
+  overflow: hidden !important;
+}
+:where(.brand-mark,.brand-badge,.logo-mark,.brand-icon,.brand-symbol) > *{
+  visibility: hidden !important;
 }
