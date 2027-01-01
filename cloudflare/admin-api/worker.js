@@ -667,9 +667,91 @@ async function sendWhatsAppText(env, recipient, message) {
   return true;
 }
 
-async function whatsappCommandReply(env, command) {
+async function requestWhatsAppToolAction(env, sender, slug, action) {
+  const tool = await env.DB.prepare(
+    "SELECT slug,name,published FROM tools WHERE slug=?"
+  ).bind(slug).first();
+  if (!tool) return "Tool not found: " + slug;
+  if (action === "hide" && !tool.published) return "This tool is already hidden.";
+  if (action === "show" && tool.published) return "This tool is already published.";
+
+  const code = token(4).toUpperCase();
+  await env.DB.prepare(
+    "DELETE FROM whatsapp_tool_action_confirmations WHERE sender_wa_id=?"
+  ).bind(sender).run();
+  await env.DB.prepare(
+    "INSERT INTO whatsapp_tool_action_confirmations (id,sender_wa_id,tool_slug,action,requested_at,expires_at) VALUES (?,?,?,?,?,?)"
+  ).bind(code, sender, slug, action, now(), now() + 300).run();
+
+  return "Confirmation required\nAction: " + action.toUpperCase() +
+    "\nTool: " + tool.name + " [" + slug + "]\n\nReply within 5 minutes with:\nCONFIRM " + code +
+    "\n\nNo change has been made yet.";
+}
+
+async function confirmWhatsAppToolAction(env, sender, admin, code) {
+  const pending = await env.DB.prepare(
+    "SELECT id,tool_slug,action FROM whatsapp_tool_action_confirmations WHERE id=? AND sender_wa_id=? AND expires_at>? AND used_at IS NULL"
+  ).bind(code, sender, now()).first();
+  if (!pending) return "Confirmation code is invalid, expired, or already used.";
+
+  const tool = await env.DB.prepare(
+    "SELECT slug,name,published FROM tools WHERE slug=?"
+  ).bind(pending.tool_slug).first();
+  if (!tool) return "Tool no longer exists. No change was made.";
+  if ((pending.action === "hide" && !tool.published) ||
+      (pending.action === "show" && tool.published)) {
+    return "Tool visibility has already changed. No action was needed.";
+  }
+
+  const reserved = await env.DB.prepare(
+    "UPDATE whatsapp_tool_action_confirmations SET used_at=? WHERE id=? AND used_at IS NULL"
+  ).bind(now(), code).run();
+  if (!reserved.meta?.changes) return "This confirmation code has already been used.";
+
+  try {
+    if (pending.action === "show") {
+      await env.DB.prepare(
+        "UPDATE tools SET published=1,updated_at=? WHERE slug=?"
+      ).bind(now(), tool.slug).run();
+      try {
+        await publishToolToGitHub(env, tool);
+      } catch (error) {
+        await env.DB.prepare(
+          "UPDATE tools SET published=0,updated_at=? WHERE slug=?"
+        ).bind(now(), tool.slug).run();
+        throw error;
+      }
+    } else {
+      await env.DB.prepare(
+        "UPDATE tools SET published=0,updated_at=? WHERE slug=?"
+      ).bind(now(), tool.slug).run();
+      try {
+        await removeToolFromGitHub(env, tool.slug, false);
+      } catch (error) {
+        await env.DB.prepare(
+          "UPDATE tools SET published=1,updated_at=? WHERE slug=?"
+        ).bind(now(), tool.slug).run();
+        throw error;
+      }
+    }
+
+    await env.DB.prepare(
+      "INSERT INTO whatsapp_tool_action_log (sender_wa_id,admin_id,tool_slug,action,result,created_at) VALUES (?,?,?,?,?,?)"
+    ).bind(sender, admin.id, tool.slug, pending.action, "success", now()).run();
+    return "Success: " + tool.name + " is now " +
+      (pending.action === "show" ? "PUBLISHED" : "HIDDEN") + ".";
+  } catch (error) {
+    console.error("WHATSAPP_TOOL_ACTION_ERROR:", error?.message || error);
+    await env.DB.prepare(
+      "INSERT INTO whatsapp_tool_action_log (sender_wa_id,admin_id,tool_slug,action,result,created_at) VALUES (?,?,?,?,?,?)"
+    ).bind(sender, admin.id, tool.slug, pending.action, "failed", now()).run();
+    return "The action could not be completed. The previous visibility setting was restored where possible. Check Worker logs.";
+  }
+}
+
+async function whatsappCommandReply(env, command, sender, admin) {
   if (command === "HELP") {
-    return "Toolz CMS Remote\nCommands:\nHELP - command list\nSTATUS - site and CMS summary\nTOOLS - recent tools\nFEEDBACK - latest new feedback\n\nThis first release is read-only. Changes and publishing are not enabled yet.";
+    return "Toolz CMS Remote\nCommands:\nHELP - command list\nSTATUS - site and CMS summary\nTOOLS - recent tools\nTOOL slug - inspect a tool\nHIDE slug - request hide confirmation\nSHOW slug - request publish confirmation\nCONFIRM code - confirm a pending action\nFEEDBACK - latest new feedback\n\nHIDE/SHOW require a one-time code valid for 5 minutes. Tool deletion is not available.";
   }
 
   if (command === "STATUS") {
@@ -699,6 +781,31 @@ async function whatsappCommandReply(env, command) {
       (index + 1) + ". " + item.name + " [" + item.slug + "] " +
       (item.published ? "Published" : "Hidden")
     ).join("\n");
+  }
+
+  if (/^TOOL [A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(command)) {
+    const slug = command.slice(5).toLowerCase();
+    const tool = await env.DB.prepare(
+      "SELECT name,slug,description,category,published,updated_at FROM tools WHERE slug=?"
+    ).bind(slug).first();
+    if (!tool) return "Tool not found: " + slug;
+    return "Tool details\n" + tool.name + " [" + tool.slug + "]" +
+      "\nCategory: " + tool.category +
+      "\nStatus: " + (tool.published ? "Published" : "Hidden") +
+      "\nUpdated: " + new Date(Number(tool.updated_at || 0) * 1000).toISOString().slice(0, 10) +
+      "\n" + String(tool.description || "").slice(0, 500);
+  }
+
+  const actionMatch = command.match(/^(HIDE|SHOW) ([A-Z0-9]+(?:-[A-Z0-9]+)*)$/);
+  if (actionMatch) {
+    return await requestWhatsAppToolAction(
+      env, sender, actionMatch[2].toLowerCase(), actionMatch[1].toLowerCase()
+    );
+  }
+
+  const confirmMatch = command.match(/^CONFIRM ([A-F0-9]{8})$/);
+  if (confirmMatch) {
+    return await confirmWhatsAppToolAction(env, sender, admin, confirmMatch[1]);
   }
 
   if (command === "FEEDBACK") {
@@ -792,7 +899,7 @@ async function handleWhatsAppWebhook(request, env, url) {
         ) continue;
 
         const command = body.replace(/^\//, "").trim().toUpperCase();
-        if (!/^(HELP|STATUS|TOOLS|FEEDBACK)$/.test(command)) continue;
+        if (!/^(HELP|STATUS|TOOLS|FEEDBACK|TOOL [A-Z0-9]+(?:-[A-Z0-9]+)*|HIDE [A-Z0-9]+(?:-[A-Z0-9]+)*|SHOW [A-Z0-9]+(?:-[A-Z0-9]+)*|CONFIRM [A-F0-9]{8})$/.test(command)) continue;
 
         const recent = await env.DB.prepare(
           "SELECT COUNT(*) AS total FROM whatsapp_webhook_events WHERE sender_wa_id=? AND received_at>?"
@@ -805,7 +912,7 @@ async function handleWhatsAppWebhook(request, env, url) {
         if (!inserted.meta?.changes) continue;
 
         try {
-          const reply = await whatsappCommandReply(env, command);
+          const reply = await whatsappCommandReply(env, command, sender, admin);
           await sendWhatsAppText(env, sender, reply);
         } catch (error) {
           console.error("WHATSAPP_COMMAND_ERROR:", error?.message || error);
