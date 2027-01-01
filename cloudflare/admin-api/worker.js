@@ -717,6 +717,7 @@ async function whatsappMenuSelection(env,to,admin,id) {
     return sendWhatsAppButtons(env,to,"Edit "+slug+". Step 1 of 3: send the new name.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);
   }
   if(id.startsWith("askdelete:link:")){const slug=id.slice(15);return sendWhatsAppButtons(env,to,"Permanently delete short link "+slug+"?",[{id:"delete:link:"+slug,title:"Confirm delete"},{id:"nav:links",title:"Cancel"}]);}
+  if(id.startsWith("askdelete:feedback:")){const n=Number(id.slice(19));return sendWhatsAppButtons(env,to,"Permanently delete feedback #"+n+"?",[{id:"delete:feedback:"+n,title:"Confirm delete"},{id:"nav:feedback",title:"Cancel"}]);}
   if(id.startsWith("askdelete:")){
     const slug=id.slice(10);return sendWhatsAppButtons(env,to,"Permanently delete tool "+slug+" and its public page?",[{id:"delete:tool:"+slug,title:"Confirm delete"},{id:"nav:tools",title:"Cancel"}]);
   }
