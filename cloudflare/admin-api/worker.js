@@ -1063,8 +1063,8 @@ async function handleWhatsAppWebhook(request, env, url) {
         const selection = message.type === "interactive"
           ? String(message.interactive?.list_reply?.id || message.interactive?.button_reply?.id || "")
           : "";
-        if (sender !== env.WHATSAPP_ALLOWED_WA_ID || !/^\\d{8,20}$/.test(sender) ||
-            !/^wamid\\./.test(messageId) || (!body && !selection) ||
+        if (sender !== env.WHATSAPP_ALLOWED_WA_ID || !/^\d{8,20}$/.test(sender) ||
+            !/^wamid\./.test(messageId) || (!body && !selection) ||
             body.length > 4000 || selection.length > 256) continue;
         const command = selection ? "MENU:" + selection : "MENU:HOME";
 
