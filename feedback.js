@@ -42,6 +42,8 @@ document.body.append(replyTrigger,replyOverlay);
 const escReply=value=>String(value||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const showReplies=async()=>{replyOverlay.classList.add("open");const list=replyOverlay.querySelector("#tz-reply-list");list.innerHTML="<p>Loading replies…</p>";try{const r=await fetch(API+"/replies?visitorId="+encodeURIComponent(visitorId),{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"Could not load replies.");const rows=d.replies||[];list.innerHTML=rows.length?rows.map(x=>'<article class="tz-reply-item"><strong>'+escReply(x.tool_name)+' · '+("★".repeat(Number(x.rating)||0))+'</strong><small>Feedback #'+Number(x.id)+' · '+(x.replied_at?new Date(Number(x.replied_at)*1000).toLocaleString():"")+'</small><blockquote>'+escReply(x.reply)+'</blockquote></article>').join(""):"<p>No replies yet. When Toolz responds, the message will appear here.</p>";}catch(e){list.textContent=e.message;}};
 replyTrigger.onclick=showReplies;replyOverlay.querySelector("#tz-reply-close").onclick=()=>replyOverlay.classList.remove("open");replyOverlay.onclick=e=>{if(e.target===replyOverlay)replyOverlay.classList.remove("open");};
+window.addEventListener("message",event=>{if(event.data?.type==="toolz-open-feedback-replies")showReplies();});
+if(new URLSearchParams(location.search).get("feedback")==="replies")setTimeout(showReplies,500);
 const checkReplies=async()=>{try{const r=await fetch(API+"/replies?visitorId="+encodeURIComponent(visitorId),{cache:"no-store"});if(!r.ok)return;const d=await r.json();if((d.replies||[]).length){replyTrigger.hidden=false;replyTrigger.textContent="✉ Toolz replied ("+d.replies.length+")";}}catch{}};
 checkReplies();setInterval(checkReplies,60000);
 
