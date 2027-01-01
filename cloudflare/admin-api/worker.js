@@ -736,7 +736,7 @@ async function handleWhatsAppWebhook(request, env, url) {
     return new Response("Method not allowed.", { status: 405 });
   }
 
-  if (!env.WHATSAPP_APP_SECRET || !env.WHATSAPP_ALLOWED_WA_ID || !env.WHATSAPP_ADMIN_USERNAME) {
+  if (!env.WHATSAPP_APP_SECRET || !env.WHATSAPP_ALLOWED_WA_ID || !env.WHATSAPP_WABA_ID || !env.WHATSAPP_ADMIN_USERNAME) {
     return new Response("Webhook is not configured.", { status: 503 });
   }
 
@@ -776,6 +776,7 @@ async function handleWhatsAppWebhook(request, env, url) {
   ).bind(now() - 2592000).run();
 
   for (const entry of (payload.entry || [])) {
+    if (String(entry.id || "") !== String(env.WHATSAPP_WABA_ID)) continue;
     for (const change of (entry.changes || [])) {
       const value = change.value || {};
       for (const message of (value.messages || [])) {
