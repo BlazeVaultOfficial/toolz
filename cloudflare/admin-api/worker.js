@@ -667,6 +667,123 @@ async function sendWhatsAppText(env, recipient, message) {
   return true;
 }
 
+async function sendWhatsAppInteractive(env, recipient, interactive) {
+  const version = /^v\d+\.\d+$/.test(env.WHATSAPP_GRAPH_VERSION || "") ? env.WHATSAPP_GRAPH_VERSION : "v27.0";
+  const response = await fetch("https://graph.facebook.com/" + version + "/" + env.WHATSAPP_PHONE_NUMBER_ID + "/messages", {
+    method: "POST", headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: recipient, type: "interactive", interactive })
+  });
+  if (!response.ok) { const detail = await response.text().catch(() => ""); console.error("WHATSAPP_INTERACTIVE_SEND_FAILED", response.status, detail.slice(0,300)); throw new Error("WhatsApp menu send failed."); }
+}
+async function sendWhatsAppMenu(env, to, title, body, rows) {
+  const safe = rows.slice(0,10).map(r=>({id:String(r.id).slice(0,200),title:String(r.title).slice(0,24),...(r.description?{description:String(r.description).slice(0,72)}:{})}));
+  if(!safe.length)safe.push({id:"nav:home",title:"Main menu"});
+  return sendWhatsAppInteractive(env,to,{type:"list",header:{type:"text",text:title.slice(0,60)},body:{text:body.slice(0,1024)},footer:{text:"TOOLZ CMS · Secure admin menu"},action:{button:"Select an option",sections:[{title:"CMS menu",rows:safe}]}});
+}
+async function sendWhatsAppButtons(env,to,body,buttons) {
+  return sendWhatsAppInteractive(env,to,{type:"button",body:{text:body.slice(0,1024)},action:{buttons:buttons.slice(0,3).map(b=>({type:"reply",reply:{id:String(b.id).slice(0,256),title:String(b.title).slice(0,20)}}))}});
+}
+async function whatsappHomeMenu(env,to,admin) {
+  const rows=[
+    {id:"nav:dashboard",title:"📊 Dashboard",description:"Website and CMS overview"},
+    {id:"nav:tools",title:"🧰 Tools Manager",description:"Browse and manage tools"},
+    {id:"nav:feedback",title:"💬 Feedback",description:"Review visitor feedback"},
+    {id:"nav:links",title:"🔗 Short Links",description:"Manage short links"},
+    {id:"nav:maintenance",title:"🛠 Maintenance",description:"Site and page availability"},
+    ...(admin.role==="owner"?[{id:"nav:admins",title:"👥 Admin Accounts",description:"Administrator access"}]:[]),
+    {id:"nav:help",title:"❔ Help",description:"How to use this menu"}
+  ];
+  return sendWhatsAppMenu(env,to,"✦ TOOLZ CMS STUDIO","Welcome. Select a section below. No command words are needed.",rows);
+}
+async function whatsappMenuSelection(env,to,admin,id) {
+  if(!id||id==="nav:home")return whatsappHomeMenu(env,to,admin);
+  if(id==="nav:help")return sendWhatsAppMenu(env,to,"Help & Guide","Navigate using the interactive lists and buttons. The system will request text only when a field value is required.",[{id:"nav:home",title:"← Main menu"},{id:"nav:tools",title:"Tools Manager"},{id:"nav:feedback",title:"Feedback"}]);
+  if(id==="nav:dashboard"){
+    const t=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) published FROM tools").first();
+    const f=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) fresh,ROUND(AVG(rating),2) average FROM feedback").first();
+    const m=await env.DB.prepare("SELECT enabled FROM maintenance_rules WHERE scope='site' LIMIT 1").first();
+    return sendWhatsAppMenu(env,to,"📊 CMS Dashboard","TOOLS: "+Number(t?.total||0)+" total · "+Number(t?.published||0)+" published\nFEEDBACK: "+Number(f?.total||0)+" total · "+Number(f?.fresh||0)+" new · "+Number(f?.average||0)+"/5 avg\nSITE: "+(m?.enabled?"Maintenance ON":"Online"),[{id:"nav:tools",title:"Manage tools"},{id:"nav:feedback",title:"View feedback"},{id:"nav:home",title:"← Main menu"}]);
+  }
+  if(id==="nav:tools"){
+    const q=await env.DB.prepare("SELECT name,slug,published,category FROM tools ORDER BY updated_at DESC LIMIT 9").all();
+    const rows=(q.results||[]).map(t=>({id:"tool:"+t.slug,title:(t.published?"🟢 ":"⚪ ")+t.name,description:t.category+" · "+(t.published?"Published":"Hidden")}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"🧰 Tools Manager","Select a tool to view its details and actions.",rows);
+  }
+  if(id.startsWith("tool:")){
+    const slug=id.slice(5),t=await env.DB.prepare("SELECT name,slug,description,category,published,updated_at FROM tools WHERE slug=?").bind(slug).first();
+    if(!t)return sendWhatsAppButtons(env,to,"Tool not found.",[{id:"nav:tools",title:"Back to tools"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppButtons(env,to,t.name+" ["+slug+"]\nCategory: "+t.category+"\nStatus: "+(t.published?"Published":"Hidden")+"\nUpdated: "+new Date(Number(t.updated_at||0)*1000).toISOString().slice(0,10)+"\n\n"+String(t.description||"").slice(0,400),[{id:(t.published?"askhide:":"askshow:")+slug,title:t.published?"Hide tool":"Publish tool"},{id:"nav:tools",title:"← Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("askhide:")||id.startsWith("askshow:")){
+    const action=id.startsWith("askhide:")?"hide":"show",slug=id.slice(8);
+    const result=await requestWhatsAppToolAction(env,to,slug,action),match=result.match(/CONFIRM ([A-F0-9]{8})/);
+    if(!match)return sendWhatsAppButtons(env,to,result,[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppButtons(env,to,"Confirm "+action.toUpperCase()+" for "+slug+"? This changes the public website. The request expires in 5 minutes.",[{id:"confirm:"+match[1],title:"Yes, confirm"},{id:"cancel:"+match[1],title:"Cancel"}]);
+  }
+  if(id.startsWith("confirm:")){
+    const result=await confirmWhatsAppToolAction(env,to,admin,id.slice(8));
+    return sendWhatsAppButtons(env,to,result,[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("cancel:")){
+    await env.DB.prepare("UPDATE whatsapp_tool_action_confirmations SET used_at=? WHERE id=? AND sender_wa_id=? AND used_at IS NULL").bind(now(),id.slice(7),to).run();
+    return sendWhatsAppButtons(env,to,"Cancelled. No website change was made.",[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:feedback"){
+    const q=await env.DB.prepare("SELECT id,tool_name,rating,status,comment FROM feedback ORDER BY created_at DESC LIMIT 9").all();
+    const rows=(q.results||[]).map(f=>({id:"feedback:"+f.id,title:"#"+f.id+" "+String(f.tool_name||"Tool").slice(0,14),description:f.rating+"/5 · "+f.status+" · "+String(f.comment||"").slice(0,35)}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"💬 Feedback Manager","Select feedback to review.",rows);
+  }
+  if(id.startsWith("feedback:")){
+    const n=Number(id.slice(9)),f=await env.DB.prepare("SELECT id,tool_name,rating,status,comment,reply FROM feedback WHERE id=?").bind(n).first();
+    if(!f)return sendWhatsAppButtons(env,to,"Feedback not found.",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppMenu(env,to,"Feedback #"+n,String(f.tool_name||"Tool")+" · "+f.rating+"/5 · "+f.status+"\n"+String(f.comment||"(No comment)")+"\nReply: "+String(f.reply||"(No reply)"),[{id:"feedbackstatus:"+n+":reviewed",title:"Mark reviewed"},{id:"feedbackstatus:"+n+":archived",title:"Archive"},{id:"feedbackstatus:"+n+":new",title:"Mark new"},{id:"nav:feedback",title:"← Feedback list"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("feedbackstatus:")){
+    const p=id.split(":"),n=Number(p[1]),status=p[2];
+    if(!Number.isSafeInteger(n)||!["new","reviewed","archived"].includes(status))return whatsappHomeMenu(env,to,admin);
+    const r=await env.DB.prepare("UPDATE feedback SET status=? WHERE id=?").bind(status,n).run();
+    return sendWhatsAppButtons(env,to,r.meta?.changes?"Feedback #"+n+" updated to "+status+".":"Feedback not found.",[{id:"nav:feedback",title:"Feedback"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:links"){
+    if(!env.LINK_DB)return sendWhatsAppText(env,to,"Short link database is unavailable.");
+    const q=await env.LINK_DB.prepare("SELECT slug,destination_url,is_active,click_count FROM links ORDER BY created_at DESC LIMIT 9").all();
+    const rows=(q.results||[]).map(l=>({id:"link:"+l.slug,title:(l.is_active?"🟢 ":"⚪ ")+l.slug,description:String(l.destination_url||"").slice(0,55)+" · "+Number(l.click_count||0)+" clicks"}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"🔗 Short Links","Select a short link.",rows);
+  }
+  if(id.startsWith("link:")){
+    const slug=id.slice(5),l=await env.LINK_DB.prepare("SELECT slug,destination_url,is_active,click_count FROM links WHERE slug=?").bind(slug).first();
+    if(!l)return sendWhatsAppButtons(env,to,"Link not found.",[{id:"nav:links",title:"Links"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppButtons(env,to,l.slug+"\n"+l.destination_url+"\nStatus: "+(l.is_active?"Active":"Revoked")+" · Clicks: "+l.click_count,[{id:"linktoggle:"+slug+":"+(l.is_active?"0":"1"),title:l.is_active?"Revoke":"Activate"},{id:"nav:links",title:"← Links"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("linktoggle:")){
+    const p=id.split(":"),active=p[2]==="1",r=await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(active?1:0,p[1]).run();
+    return sendWhatsAppButtons(env,to,r.meta?.changes?"Link "+p[1]+" is now "+(active?"active":"revoked")+".":"Link not found.",[{id:"nav:links",title:"Links"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:maintenance"){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const site=await env.DB.prepare("SELECT enabled FROM maintenance_rules WHERE scope='site' LIMIT 1").first();
+    return sendWhatsAppButtons(env,to,"Site maintenance is "+(site?.enabled?"ON":"OFF")+". Choose an action.",[{id:"maint:site:"+((site?.enabled)?0:1),title:site?.enabled?"Disable maintenance":"Enable maintenance"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("maint:site:")){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const enabled=id.endsWith(":1");
+    await env.DB.prepare("INSERT INTO maintenance_rules (scope,page_path,screen_type,enabled,created_by,created_at,updated_at) VALUES ('site',NULL,'maintenance',?,?,?,?) ON CONFLICT(scope) WHERE scope='site' DO UPDATE SET enabled=excluded.enabled,updated_at=excluded.updated_at").bind(enabled?1:0,admin.id,now(),now()).run();
+    return sendWhatsAppButtons(env,to,"Full-site maintenance is now "+(enabled?"ON":"OFF")+".",[{id:"nav:maintenance",title:"Maintenance"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:admins"){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const q=await env.DB.prepare("SELECT username,role FROM admins ORDER BY username LIMIT 9").all();
+    const rows=(q.results||[]).map(a=>({id:"admin:"+a.username,title:a.username,description:a.role}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"👥 Admin Accounts","Administrator list.",rows);
+  }
+  if(id.startsWith("admin:"))return sendWhatsAppButtons(env,to,"Admin account details and editing will be added in the next management module.",[{id:"nav:admins",title:"Admin list"},{id:"nav:home",title:"Main menu"}]);
+  return whatsappHomeMenu(env,to,admin);
+}
+
 async function requestWhatsAppToolAction(env, sender, slug, action) {
   const tool = await env.DB.prepare(
     "SELECT slug,name,published FROM tools WHERE slug=?"
@@ -890,16 +1007,13 @@ async function handleWhatsAppWebhook(request, env, url) {
         const sender = String(message.from || "");
         const messageId = String(message.id || "");
         const body = message.type === "text" ? String(message.text?.body || "").trim() : "";
-        if (
-          sender !== env.WHATSAPP_ALLOWED_WA_ID ||
-          !/^\d{8,20}$/.test(sender) ||
-          !/^wamid\./.test(messageId) ||
-          !body ||
-          body.length > 120
-        ) continue;
-
-        const command = body.replace(/^\//, "").trim().toUpperCase();
-        if (!/^(HELP|STATUS|TOOLS|FEEDBACK|TOOL [A-Z0-9]+(?:-[A-Z0-9]+)*|HIDE [A-Z0-9]+(?:-[A-Z0-9]+)*|SHOW [A-Z0-9]+(?:-[A-Z0-9]+)*|CONFIRM [A-F0-9]{8})$/.test(command)) continue;
+        const selection = message.type === "interactive"
+          ? String(message.interactive?.list_reply?.id || message.interactive?.button_reply?.id || "")
+          : "";
+        if (sender !== env.WHATSAPP_ALLOWED_WA_ID || !/^\\d{8,20}$/.test(sender) ||
+            !/^wamid\\./.test(messageId) || (!body && !selection) ||
+            body.length > 120 || selection.length > 256) continue;
+        const command = selection ? "MENU:" + selection : "MENU:HOME";
 
         const recent = await env.DB.prepare(
           "SELECT COUNT(*) AS total FROM whatsapp_webhook_events WHERE sender_wa_id=? AND received_at>?"
@@ -912,8 +1026,8 @@ async function handleWhatsAppWebhook(request, env, url) {
         if (!inserted.meta?.changes) continue;
 
         try {
-          const reply = await whatsappCommandReply(env, command, sender, admin);
-          await sendWhatsAppText(env, sender, reply);
+          if (selection) await whatsappMenuSelection(env, sender, admin, selection);
+          else await whatsappHomeMenu(env, sender, admin);
         } catch (error) {
           console.error("WHATSAPP_COMMAND_ERROR:", error?.message || error);
         }
