@@ -204,3 +204,15 @@ body:before{background:radial-gradient(ellipse at 8% 5%,rgba(201,130,125,.12),tr
  --orange:#c9827d!important;--purple:#a97878!important;--accent:#c9827d!important;--accent2:#a97878!important;
  --accent-orange:#c9827d!important;--accent-gold:#d49a94!important;--tz-orange:#c9827d!important;--tz-purple:#a97878!important;
 }
+
+
+/* Site-wide Toolz brand image */
+:where(.brand-mark,.brand-logo,.logo-mark){
+  background-image:url('/toolz-logo.jpg')!important;
+  background-position:center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  color:transparent!important;
+  font-size:0!important;
+  overflow:hidden;
+}
