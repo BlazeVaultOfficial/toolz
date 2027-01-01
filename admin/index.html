@@ -52,7 +52,12 @@
 </div>
 <div id="linksPanel" class="panel hidden">
 <div class="panelhead"><div><h2>URL Shortener Manager</h2><div class="hint">View, search, revoke, restore or permanently delete short links.</div></div><button class="btn secondary" id="refreshLinks">Refresh</button></div>
-<div class="stats"><div class="stat"><small>All URLs</small><strong id="linkTotal">—</strong></div><div class="stat"><small>Active</small><strong id="linkActive">—</strong></div><div class="stat"><small>Total clicks</small><strong id="linkClicks">—</strong></div></div>
+<div class="formgrid" style="margin:12px 0">
+<div class="field"><label>Destination URL *</label><input id="linkNewUrl" type="url" placeholder="https://example.com/page"></div>
+<div class="field"><label>Custom short code (optional)</label><input id="linkNewAlias" maxlength="30" placeholder="my-link-2027"></div>
+<div class="field"><label>Password (optional, 8-128 characters)</label><input id="linkNewPassword" type="password" maxlength="128" placeholder="Leave empty for public link"></div>
+<div class="field"><label>Expiry</label><select id="linkNewExpiry"><option value="lifetime">Lifetime</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></div>
+</div><button id="createLinkBtn" class="btn primary">+ Create short URL</button><div class="stats"><div class="stat"><small>All URLs</small><strong id="linkTotal">—</strong></div><div class="stat"><small>Active</small><strong id="linkActive">—</strong></div><div class="stat"><small>Total clicks</small><strong id="linkClicks">—</strong></div></div>
 <div class="formgrid"><div class="field"><label>Search URL or short code</label><input id="linkSearch" placeholder="Search destination or code"></div><div class="field"><label>Filter</label><select id="linkStatus"><option value="all">All URLs</option><option value="active">Active</option><option value="revoked">Revoked</option></select></div></div>
 <div id="linkMessage" role="status"></div><div id="linkList" class="list"><div class="empty">Loading shortened URLs…</div></div>
 <div class="hint" style="margin-top:12px">Revoked links stop redirecting immediately. Permanent deletion cannot be undone. The list shows up to 250 matching links.</div>
@@ -212,16 +217,16 @@ async function loadLinks(){
     $("linkTotal").textContent=d.stats.total;
     $("linkActive").textContent=d.stats.active;
     $("linkClicks").textContent=d.stats.clicks;
-    const rows=d.links||[];
-    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz-link-api.lakninduk.workers.dev/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz-link-api…/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.expires_at==null?'Lifetime':('Expires '+new Date(x.expires_at*1000).toLocaleString()))+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini" data-link-settings="'+esc(x.slug)+'">Settings</button><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
+    const rows=d.links||[];rowsCache=new Map(rows.map(x=>[x.slug,x]));
+    $("linkList").innerHTML=rows.map(x=>'<div class="item"><div class="itemicon">'+(x.is_protected?'🔒':'🔗')+'</div><div class="itembody"><strong>'+esc(x.slug)+'</strong><small><a href="https://toolz-link-api.lakninduk.workers.dev/s/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener">toolz-link-api…/s/'+esc(x.slug)+'</a><br>'+esc(x.destination_url)+'<br>'+new Date(x.created_at*1000).toLocaleString()+' · '+Number(x.click_count||0)+' clicks · '+(x.is_protected?'Password protected':'No password')+' · '+(x.expires_at==null?'Lifetime':('Expires '+new Date(x.expires_at*1000).toLocaleString()))+' · '+(x.is_active?'Active':'Revoked')+'</small></div><div class="actions"><button class="mini" data-link-edit="'+esc(x.slug)+'">Edit URL</button><button class="mini" data-link-settings="'+esc(x.slug)+'">Settings</button><button class="mini '+(x.is_active?'warn':'')+'" data-link-toggle="'+esc(x.slug)+'" data-active="'+(x.is_active?1:0)+'">'+(x.is_active?'Revoke':'Restore')+'</button><button class="mini del" data-link-delete="'+esc(x.slug)+'">Delete</button></div></div>').join("")||'<div class="empty">No shortened URLs found.</div>';
   }catch(e){$("linkList").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 $("refreshLinks").onclick=loadLinks;
 $("linkStatus").onchange=loadLinks;
-let linkSearchTimer;
+let linkSearchTimer;\nlet rowsCache=new Map();
 $("linkSearch").addEventListener("input",()=>{clearTimeout(linkSearchTimer);linkSearchTimer=setTimeout(loadLinks,300);});
 $("linkList").addEventListener("click",async e=>{
-  const settings=e.target.closest("[data-link-settings]");
+  const settings=e.target.closest("[data-link-settings]");\n  const edit=e.target.closest("[data-link-edit]");
   const toggle=e.target.closest("[data-link-toggle]");
   const del=e.target.closest("[data-link-delete]");
   try{
