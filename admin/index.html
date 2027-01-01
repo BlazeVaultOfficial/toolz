@@ -223,10 +223,12 @@ async function loadLinks(){
 }
 $("refreshLinks").onclick=loadLinks;
 $("linkStatus").onchange=loadLinks;
-let linkSearchTimer;\nlet rowsCache=new Map();
+let linkSearchTimer;
+let rowsCache=new Map();
 $("linkSearch").addEventListener("input",()=>{clearTimeout(linkSearchTimer);linkSearchTimer=setTimeout(loadLinks,300);});
 $("linkList").addEventListener("click",async e=>{
-  const settings=e.target.closest("[data-link-settings]");\n  const edit=e.target.closest("[data-link-edit]");
+  const settings=e.target.closest("[data-link-settings]");
+  const edit=e.target.closest("[data-link-edit]");
   const toggle=e.target.closest("[data-link-toggle]");
   const del=e.target.closest("[data-link-delete]");
   try{
