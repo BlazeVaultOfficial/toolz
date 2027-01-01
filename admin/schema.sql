@@ -74,3 +74,15 @@ CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_feedback_tool_created ON feedback(tool_slug, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_feedback_status_created ON feedback(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_feedback_visitor_created ON feedback(visitor_hash, created_at DESC);
+
+-- Store anonymous browser push subscriptions for private feedback replies.
+CREATE TABLE IF NOT EXISTS feedback_push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  visitor_hash TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_push_visitor ON feedback_push_subscriptions(visitor_hash);
