@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS feedback (
   comment TEXT NOT NULL DEFAULT '' CHECK (length(comment) <= 300),
   visitor_hash TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','reviewed','archived')),
+  reply TEXT NOT NULL DEFAULT '',
+  replied_at INTEGER,
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC);
