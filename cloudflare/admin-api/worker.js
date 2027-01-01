@@ -499,6 +499,7 @@ async function getMaintenanceRule(env, pagePath) {
 // ============================================================
 // WEB PUSH (RFC 8291 + VAPID / ES256)
 // ============================================================
+const VAPID_PUBLIC_KEY = "BF73EIAvlNOBpMXN2df9Vfw9hXTSuaKXutT33j4Us27LCTpzCxLxfGPGrCHhirzYHqkHJfpqzeP9ZVSY0xBrfCA";
 function b64urlEncode(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -532,7 +533,7 @@ async function hkdfExpand(prk, info, length) {
 async function vapidAuthorization(endpoint, env) {
   if (!env.VAPID_PRIVATE_JWK) throw new Error("VAPID_PRIVATE_JWK is not configured.");
   const jwk = JSON.parse(env.VAPID_PRIVATE_JWK);
-  const publicKey = env.VAPID_PUBLIC_KEY;
+  const publicKey = VAPID_PUBLIC_KEY;
   if (!publicKey || !jwk.d || !jwk.x || !jwk.y) throw new Error("VAPID keys are incomplete.");
   const audience = new URL(endpoint).origin;
   const header = b64urlEncode(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
@@ -591,7 +592,7 @@ async function sendPushToSubscription(env, row, payload) {
   return response.ok;
 }
 async function notifyFeedbackVisitor(env, feedback, reply) {
-  if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return 0;
+  if (!env.VAPID_PRIVATE_JWK) return 0;
   const rows = await env.DB.prepare("SELECT endpoint,p256dh,auth FROM feedback_push_subscriptions WHERE visitor_hash=?").bind(feedback.visitor_hash).all();
   let sent = 0;
   for (const row of rows.results || []) {
