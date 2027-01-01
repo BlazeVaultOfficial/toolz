@@ -495,6 +495,119 @@ async function getMaintenanceRule(env, pagePath) {
   return { active: false };
 }
 
+
+// ============================================================
+// WEB PUSH (RFC 8291 + VAPID / ES256)
+// ============================================================
+function b64urlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function b64urlDecode(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+}
+function concatBytes(...arrays) {
+  const length = arrays.reduce((n, a) => n + a.length, 0);
+  const out = new Uint8Array(length);
+  let offset = 0;
+  for (const array of arrays) { out.set(array, offset); offset += array.length; }
+  return out;
+}
+async function hmacSha256(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+async function hkdfExpand(prk, info, length) {
+  const blocks = [];
+  let previous = new Uint8Array(0), total = 0, counter = 1;
+  while (total < length) {
+    previous = await hmacSha256(prk, concatBytes(previous, info, new Uint8Array([counter++])));
+    blocks.push(previous); total += previous.length;
+  }
+  return concatBytes(...blocks).slice(0, length);
+}
+async function vapidAuthorization(endpoint, env) {
+  if (!env.VAPID_PRIVATE_JWK) throw new Error("VAPID_PRIVATE_JWK is not configured.");
+  const jwk = JSON.parse(env.VAPID_PRIVATE_JWK);
+  const publicKey = env.VAPID_PUBLIC_KEY;
+  if (!publicKey || !jwk.d || !jwk.x || !jwk.y) throw new Error("VAPID keys are incomplete.");
+  const audience = new URL(endpoint).origin;
+  const header = b64urlEncode(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64urlEncode(enc.encode(JSON.stringify({ aud: audience, exp: now() + 43200, sub: "mailto:privacy@toolz.run.place" })));
+  const unsigned = header + "." + claims;
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned)));
+  return "vapid t=" + unsigned + "." + b64urlEncode(signature) + ", k=" + publicKey;
+}
+async function encryptPushPayload(subscription, payload) {
+  const clientPublic = b64urlDecode(subscription.keys.p256dh);
+  const authSecret = b64urlDecode(subscription.keys.auth);
+  const receiverKey = await crypto.subtle.importKey("raw", clientPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const senderKeys = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: receiverKey }, senderKeys.privateKey, 256));
+  const senderPublic = new Uint8Array(await crypto.subtle.exportKey("raw", senderKeys.publicKey));
+  const prkKey = await hmacSha256(authSecret, sharedSecret);
+  const keyInfo = concatBytes(enc.encode("WebPush: info\0"), clientPublic, senderPublic);
+  const inputKeyMaterial = await hkdfExpand(prkKey, keyInfo, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmacSha256(salt, inputKeyMaterial);
+  const cek = await hkdfExpand(prk, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdfExpand(prk, enc.encode("Content-Encoding: nonce\0"), 12);
+  const plain = concatBytes(enc.encode(JSON.stringify(payload)), new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, plain));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  return concatBytes(salt, rs, new Uint8Array([senderPublic.length]), senderPublic, cipher);
+}
+async function sendPushToSubscription(env, row, payload) {
+  const endpoint = new URL(row.endpoint);
+  const host = endpoint.hostname.toLowerCase();
+  const allowed = host === "fcm.googleapis.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host.endsWith(".notify.windows.com") ||
+    host === "web.push.apple.com" ||
+    host.endsWith(".push.apple.com");
+  if (endpoint.protocol !== "https:" || !allowed || endpoint.username || endpoint.password) return false;
+  const subscription = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } };
+  const body = await encryptPushPayload(subscription, payload);
+  const response = await fetch(row.endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": await vapidAuthorization(row.endpoint, env),
+      "TTL": "86400",
+      "Urgency": "normal",
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream"
+    },
+    body
+  });
+  if (response.status === 404 || response.status === 410) {
+    await env.DB.prepare("DELETE FROM feedback_push_subscriptions WHERE endpoint=?").bind(row.endpoint).run();
+    return false;
+  }
+  return response.ok;
+}
+async function notifyFeedbackVisitor(env, feedback, reply) {
+  if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return 0;
+  const rows = await env.DB.prepare("SELECT endpoint,p256dh,auth FROM feedback_push_subscriptions WHERE visitor_hash=?").bind(feedback.visitor_hash).all();
+  let sent = 0;
+  for (const row of rows.results || []) {
+    try {
+      if (await sendPushToSubscription(env, row, {
+        title: "Toolz replied",
+        body: "A reply to your feedback is ready.",
+        url: ORIGIN + "/tools/" + encodeURIComponent(feedback.tool_slug) + "/?feedback=replies"
+      })) sent++;
+    } catch (error) {
+      console.error("FEEDBACK_PUSH_ERROR:", error?.message || error);
+    }
+  }
+  return sent;
+}
+
 // ============================================================
 // MAIN REQUEST HANDLER
 // ============================================================
@@ -561,6 +674,35 @@ async function handle(request, env) {
     const visitorHash = await hash(visitorId);
     const rows = await env.DB.prepare("SELECT id,tool_slug,tool_name,rating,reply,replied_at FROM feedback WHERE visitor_hash=? AND length(reply)>0 ORDER BY replied_at DESC LIMIT 30").bind(visitorHash).all();
     return json({ replies: rows.results || [] });
+  }
+
+
+  // Browser push subscription management. The visitor ID is never exposed in notification URLs.
+  if (path === "/api/feedback/push/subscribe" && method === "POST") {
+    let body;
+    try { body = await readBody(request, 12000); } catch (e) { return fail(e.message); }
+    const visitorId = typeof body?.visitorId === "string" ? body.visitorId : "";
+    const subscription = body?.subscription;
+    if (!/^[a-f0-9-]{16,80}$/i.test(visitorId)) return fail("Invalid feedback session.");
+    if (!subscription || typeof subscription.endpoint !== "string" || typeof subscription.keys?.p256dh !== "string" || typeof subscription.keys?.auth !== "string") return fail("Invalid push subscription.");
+    let endpoint;
+    try { endpoint = new URL(subscription.endpoint); } catch { return fail("Invalid push endpoint."); }
+    const host = endpoint.hostname.toLowerCase();
+    const allowed = host === "fcm.googleapis.com" || host.endsWith(".push.services.mozilla.com") || host.endsWith(".notify.windows.com") || host === "web.push.apple.com" || host.endsWith(".push.apple.com");
+    if (endpoint.protocol !== "https:" || !allowed || endpoint.username || endpoint.password || endpoint.href.length > 3000) return fail("Unsupported push service endpoint.");
+    if (subscription.keys.p256dh.length > 200 || subscription.keys.auth.length > 100) return fail("Invalid push keys.");
+    const visitorHash = await hash(visitorId);
+    await env.DB.prepare("INSERT INTO feedback_push_subscriptions (visitor_hash,endpoint,p256dh,auth,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET visitor_hash=excluded.visitor_hash,p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at").bind(visitorHash, endpoint.href, subscription.keys.p256dh, subscription.keys.auth, now(), now()).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/feedback/push/unsubscribe" && method === "POST") {
+    let body;
+    try { body = await readBody(request, 5000); } catch (e) { return fail(e.message); }
+    const visitorId = typeof body?.visitorId === "string" ? body.visitorId : "";
+    const endpoint = typeof body?.endpoint === "string" ? body.endpoint : "";
+    if (!/^[a-f0-9-]{16,80}$/i.test(visitorId) || !endpoint) return fail("Invalid subscription.");
+    await env.DB.prepare("DELETE FROM feedback_push_subscriptions WHERE visitor_hash=? AND endpoint=?").bind(await hash(visitorId), endpoint).run();
+    return json({ ok: true });
   }
 
   // PUBLIC TOOL FEEDBACK
@@ -771,10 +913,13 @@ async function handle(request, env) {
         try { body = await readBody(request, 5000); } catch (e) { return fail(e.message); }
         const reply = typeof body?.reply === "string" ? body.reply.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, " ").trim().slice(0, 1000) : "";
         if (!reply) return fail("Write a reply before sending.");
+        const target = await env.DB.prepare("SELECT visitor_hash,tool_slug FROM feedback WHERE id=?").bind(id).first();
+        if (!target) return fail("Feedback not found.", 404);
         const repliedAt = now();
         const result = await env.DB.prepare("UPDATE feedback SET reply=?,replied_at=? WHERE id=?").bind(reply, repliedAt, id).run();
         if (!result.meta?.changes) return fail("Feedback not found.", 404);
-        return json({ ok: true, replied_at: repliedAt });
+        const notificationsSent = await notifyFeedbackVisitor(env, target, reply);
+        return json({ ok: true, replied_at: repliedAt, notificationsSent });
       }
       if (parts[1] && parts[2] === "status" && method === "POST") {
         const id=Number(parts[1]); if(!Number.isSafeInteger(id)||id<1)return fail("Invalid feedback ID.");
