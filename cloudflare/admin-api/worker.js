@@ -1,3 +1,4 @@
+
 const ORIGIN = "https://toolz.run.place";
 const SITE_ORIGIN = "https://toolz.run.place";
 const WORKER_ORIGIN = "https://toolz-admin-api.lakninduk.workers.dev";
@@ -559,8 +560,8 @@ async function handle(request, env) {
     try { body = await readBody(request, 6000); }
     catch (e) { return fail(e.message, 413); }
     const toolSlug = typeof body?.toolSlug === "string" ? body.toolSlug.trim() : "";
-    const toolName = typeof body?.toolName === "string" ? body.toolName.replace(/[\\x00-\\x1f\\x7f]/g, " ").trim().slice(0, 90) : "";
-    const comment = typeof body?.comment === "string" ? body.comment.replace(/[\\x00-\\x1f\\x7f]/g, " ").trim().slice(0, 300) : "";
+    const toolName = typeof body?.toolName === "string" ? body.toolName.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 90) : "";
+    const comment = typeof body?.comment === "string" ? body.comment.replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, 300) : "";
     const rating = Number(body?.rating);
     const visitorId = typeof body?.visitorId === "string" ? body.visitorId : "";
     if (!validSlug(toolSlug) || !toolName) return fail("Invalid tool information.");
@@ -1332,3 +1333,4 @@ export default {
     }
   }
 };
+
