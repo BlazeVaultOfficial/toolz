@@ -639,7 +639,7 @@ async function sendWhatsAppText(env, recipient, message) {
   if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     throw new Error("WhatsApp sending secrets are not configured.");
   }
-  const version = /^v\\d+\\.\\d+$/.test(env.WHATSAPP_GRAPH_VERSION || "")
+  const version = /^v\d+\.\d+$/.test(env.WHATSAPP_GRAPH_VERSION || "")
     ? env.WHATSAPP_GRAPH_VERSION
     : "v27.0";
   const response = await fetch(
@@ -669,7 +669,7 @@ async function sendWhatsAppText(env, recipient, message) {
 
 async function whatsappCommandReply(env, command) {
   if (command === "HELP") {
-    return "Toolz CMS Remote\\nCommands:\\nHELP - command list\\nSTATUS - site and CMS summary\\nTOOLS - recent tools\\nFEEDBACK - latest new feedback\\n\\nThis first release is read-only. Changes and publishing are not enabled yet.";
+    return "Toolz CMS Remote\nCommands:\nHELP - command list\nSTATUS - site and CMS summary\nTOOLS - recent tools\nFEEDBACK - latest new feedback\n\nThis first release is read-only. Changes and publishing are not enabled yet.";
   }
 
   if (command === "STATUS") {
@@ -682,11 +682,11 @@ async function whatsappCommandReply(env, command) {
     const maintenance = await env.DB.prepare(
       "SELECT enabled,screen_type FROM maintenance_rules WHERE scope='site' LIMIT 1"
     ).first();
-    return "Toolz CMS Status\\nTools: " + Number(tools?.total || 0) +
+    return "Toolz CMS Status\nTools: " + Number(tools?.total || 0) +
       " (published: " + Number(tools?.published || 0) + ")" +
-      "\\nFeedback: " + Number(feedback?.total || 0) +
+      "\nFeedback: " + Number(feedback?.total || 0) +
       " (new: " + Number(feedback?.new_count || 0) + ")" +
-      "\\nSite maintenance: " + (maintenance?.enabled ? "ON (" + maintenance.screen_type + ")" : "OFF");
+      "\nSite maintenance: " + (maintenance?.enabled ? "ON (" + maintenance.screen_type + ")" : "OFF");
   }
 
   if (command === "TOOLS") {
@@ -695,10 +695,10 @@ async function whatsappCommandReply(env, command) {
     ).all();
     const items = rows.results || [];
     if (!items.length) return "No tools found.";
-    return "Latest Toolz tools:\\n" + items.map((item, index) =>
+    return "Latest Toolz tools:\n" + items.map((item, index) =>
       (index + 1) + ". " + item.name + " [" + item.slug + "] " +
       (item.published ? "Published" : "Hidden")
-    ).join("\\n");
+    ).join("\n");
   }
 
   if (command === "FEEDBACK") {
@@ -707,10 +707,10 @@ async function whatsappCommandReply(env, command) {
     ).all();
     const items = rows.results || [];
     if (!items.length) return "There is no new feedback.";
-    return "Latest new feedback:\\n" + items.map(item =>
+    return "Latest new feedback:\n" + items.map(item =>
       "#" + item.id + " | " + String(item.tool_name || "Tool").slice(0, 55) +
       " | " + item.rating + "/5"
-    ).join("\\n");
+    ).join("\n");
   }
 
   return "Unknown command. Send HELP to see available commands.";
@@ -787,13 +787,13 @@ async function handleWhatsAppWebhook(request, env, url) {
         const body = message.type === "text" ? String(message.text?.body || "").trim() : "";
         if (
           sender !== env.WHATSAPP_ALLOWED_WA_ID ||
-          !/^\\d{8,20}$/.test(sender) ||
-          !/^wamid\\./.test(messageId) ||
+          !/^\d{8,20}$/.test(sender) ||
+          !/^wamid\./.test(messageId) ||
           !body ||
           body.length > 120
         ) continue;
 
-        const command = body.replace(/^\\//, "").trim().toUpperCase();
+        const command = body.replace(/^\//, "").trim().toUpperCase();
         if (!/^(HELP|STATUS|TOOLS|FEEDBACK)$/.test(command)) continue;
 
         const recent = await env.DB.prepare(
