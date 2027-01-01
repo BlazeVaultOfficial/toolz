@@ -610,6 +610,216 @@ async function notifyFeedbackVisitor(env, feedback, reply) {
 }
 
 // ============================================================
+// WHATSAPP WEBHOOK BRIDGE
+// Read-only owner commands for the first rollout.
+// ============================================================
+
+function whatsappConstantTimeEqual(a, b) {
+  const left = enc.encode(String(a || ""));
+  const right = enc.encode(String(b || ""));
+  let diff = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (left[i] || 0) ^ (right[i] || 0);
+  }
+  return diff === 0;
+}
+
+async function verifyWhatsAppSignature(rawBody, signature, appSecret) {
+  if (!signature || !/^sha256=[a-f0-9]{64}$/i.test(signature) || !appSecret) return false;
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(appSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(rawBody)));
+  const expected = "sha256=" + [...digest].map(x => x.toString(16).padStart(2, "0")).join("");
+  return whatsappConstantTimeEqual(signature.toLowerCase(), expected);
+}
+
+async function sendWhatsAppText(env, recipient, message) {
+  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    throw new Error("WhatsApp sending secrets are not configured.");
+  }
+  const version = /^v\\d+\\.\\d+$/.test(env.WHATSAPP_GRAPH_VERSION || "")
+    ? env.WHATSAPP_GRAPH_VERSION
+    : "v27.0";
+  const response = await fetch(
+    "https://graph.facebook.com/" + version + "/" + env.WHATSAPP_PHONE_NUMBER_ID + "/messages",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: recipient,
+        type: "text",
+        text: { preview_url: false, body: String(message).slice(0, 3500) }
+      })
+    }
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("WHATSAPP_SEND_FAILED:", response.status, detail.slice(0, 500));
+    throw new Error("WhatsApp reply could not be sent.");
+  }
+  return true;
+}
+
+async function whatsappCommandReply(env, command) {
+  if (command === "HELP") {
+    return "Toolz CMS Remote\\nCommands:\\nHELP - command list\\nSTATUS - site and CMS summary\\nTOOLS - recent tools\\nFEEDBACK - latest new feedback\\n\\nThis first release is read-only. Changes and publishing are not enabled yet.";
+  }
+
+  if (command === "STATUS") {
+    const tools = await env.DB.prepare(
+      "SELECT COUNT(*) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published FROM tools"
+    ).first();
+    const feedback = await env.DB.prepare(
+      "SELECT COUNT(*) AS total,SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS new_count FROM feedback"
+    ).first();
+    const maintenance = await env.DB.prepare(
+      "SELECT enabled,screen_type FROM maintenance_rules WHERE scope='site' LIMIT 1"
+    ).first();
+    return "Toolz CMS Status\\nTools: " + Number(tools?.total || 0) +
+      " (published: " + Number(tools?.published || 0) + ")" +
+      "\\nFeedback: " + Number(feedback?.total || 0) +
+      " (new: " + Number(feedback?.new_count || 0) + ")" +
+      "\\nSite maintenance: " + (maintenance?.enabled ? "ON (" + maintenance.screen_type + ")" : "OFF");
+  }
+
+  if (command === "TOOLS") {
+    const rows = await env.DB.prepare(
+      "SELECT name,slug,published FROM tools ORDER BY updated_at DESC LIMIT 10"
+    ).all();
+    const items = rows.results || [];
+    if (!items.length) return "No tools found.";
+    return "Latest Toolz tools:\\n" + items.map((item, index) =>
+      (index + 1) + ". " + item.name + " [" + item.slug + "] " +
+      (item.published ? "Published" : "Hidden")
+    ).join("\\n");
+  }
+
+  if (command === "FEEDBACK") {
+    const rows = await env.DB.prepare(
+      "SELECT id,tool_name,rating,created_at FROM feedback WHERE status='new' ORDER BY created_at DESC LIMIT 5"
+    ).all();
+    const items = rows.results || [];
+    if (!items.length) return "There is no new feedback.";
+    return "Latest new feedback:\\n" + items.map(item =>
+      "#" + item.id + " | " + String(item.tool_name || "Tool").slice(0, 55) +
+      " | " + item.rating + "/5"
+    ).join("\\n");
+  }
+
+  return "Unknown command. Send HELP to see available commands.";
+}
+
+async function handleWhatsAppWebhook(request, env, url) {
+  if (request.method === "GET") {
+    const mode = url.searchParams.get("hub.mode") || "";
+    const verifyToken = url.searchParams.get("hub.verify_token") || "";
+    const challenge = url.searchParams.get("hub.challenge") || "";
+    if (
+      mode === "subscribe" &&
+      env.WHATSAPP_VERIFY_TOKEN &&
+      whatsappConstantTimeEqual(verifyToken, env.WHATSAPP_VERIFY_TOKEN) &&
+      challenge.length <= 200
+    ) {
+      return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+    return new Response("Webhook verification failed.", { status: 403 });
+  }
+
+  if (request.method !== "POST") {
+    return new Response("Method not allowed.", { status: 405 });
+  }
+
+  if (!env.WHATSAPP_APP_SECRET || !env.WHATSAPP_ALLOWED_WA_ID || !env.WHATSAPP_ADMIN_ID) {
+    return new Response("Webhook is not configured.", { status: 503 });
+  }
+
+  const rawBody = await request.text();
+  if (enc.encode(rawBody).length > 256000) {
+    return new Response("Payload too large.", { status: 413 });
+  }
+  const signature = request.headers.get("X-Hub-Signature-256") || "";
+  if (!await verifyWhatsAppSignature(rawBody, signature, env.WHATSAPP_APP_SECRET)) {
+    return new Response("Invalid signature.", { status: 401 });
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return new Response("Invalid JSON.", { status: 400 });
+  }
+
+  if (payload?.object !== "whatsapp_business_account") {
+    return new Response("EVENT_RECEIVED", { status: 200 });
+  }
+
+  const adminId = Number(env.WHATSAPP_ADMIN_ID);
+  if (!Number.isSafeInteger(adminId) || adminId < 1) {
+    return new Response("Webhook admin is not configured.", { status: 503 });
+  }
+  const admin = await env.DB.prepare(
+    "SELECT id,username,role FROM admins WHERE id=?"
+  ).bind(adminId).first();
+  if (!admin || admin.role !== "owner") {
+    return new Response("Configured WhatsApp account must map to an owner.", { status: 403 });
+  }
+
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS whatsapp_webhook_events (message_id TEXT PRIMARY KEY, sender_wa_id TEXT NOT NULL, command TEXT NOT NULL, received_at INTEGER NOT NULL)"
+  ).run();
+  await env.DB.prepare(
+    "DELETE FROM whatsapp_webhook_events WHERE received_at<?"
+  ).bind(now() - 2592000).run();
+
+  for (const entry of (payload.entry || [])) {
+    for (const change of (entry.changes || [])) {
+      const value = change.value || {};
+      for (const message of (value.messages || [])) {
+        const sender = String(message.from || "");
+        const messageId = String(message.id || "");
+        const body = message.type === "text" ? String(message.text?.body || "").trim() : "";
+        if (
+          sender !== env.WHATSAPP_ALLOWED_WA_ID ||
+          !/^\\d{8,20}$/.test(sender) ||
+          !/^wamid\\./.test(messageId) ||
+          !body ||
+          body.length > 120
+        ) continue;
+
+        const command = body.replace(/^\\//, "").trim().toUpperCase();
+        if (!/^(HELP|STATUS|TOOLS|FEEDBACK)$/.test(command)) continue;
+
+        const recent = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM whatsapp_webhook_events WHERE sender_wa_id=? AND received_at>?"
+        ).bind(sender, now() - 60).first();
+        if (Number(recent?.total || 0) >= 10) continue;
+
+        const inserted = await env.DB.prepare(
+          "INSERT OR IGNORE INTO whatsapp_webhook_events (message_id,sender_wa_id,command,received_at) VALUES (?,?,?,?)"
+        ).bind(messageId, sender, command, now()).run();
+        if (!inserted.meta?.changes) continue;
+
+        try {
+          const reply = await whatsappCommandReply(env, command);
+          await sendWhatsAppText(env, sender, reply);
+        } catch (error) {
+          console.error("WHATSAPP_COMMAND_ERROR:", error?.message || error);
+        }
+      }
+    }
+  }
+
+  return new Response("EVENT_RECEIVED", { status: 200 });
+}
+
+// ============================================================
 // MAIN REQUEST HANDLER
 // ============================================================
 
@@ -630,6 +840,11 @@ async function handle(request, env) {
 
   if (origin && origin !== ORIGIN) {
     return fail("Invalid origin.", 403);
+  }
+
+  // WHATSAPP CLOUD API WEBHOOK
+  if (path === "/api/whatsapp/webhook") {
+    return await handleWhatsAppWebhook(request, env, url);
   }
 
   // PUBLIC MAINTENANCE STATUS API
