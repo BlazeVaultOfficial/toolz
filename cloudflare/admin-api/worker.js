@@ -738,8 +738,10 @@ async function whatsappMenuSelection(env,to,admin,id) {
   if(id.startsWith("feedback:")){
     const n=Number(id.slice(9)),f=await env.DB.prepare("SELECT id,tool_name,rating,status,comment,reply FROM feedback WHERE id=?").bind(n).first();
     if(!f)return sendWhatsAppButtons(env,to,"Feedback not found.",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);
-    return sendWhatsAppMenu(env,to,"Feedback #"+n,String(f.tool_name||"Tool")+" · "+f.rating+"/5 · "+f.status+"\n"+String(f.comment||"(No comment)")+"\nReply: "+String(f.reply||"(No reply)"),[{id:"feedbackstatus:"+n+":reviewed",title:"Mark reviewed"},{id:"feedbackstatus:"+n+":archived",title:"Archive"},{id:"feedbackstatus:"+n+":new",title:"Mark new"},{id:"nav:feedback",title:"← Feedback list"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppMenu(env,to,"Feedback #"+n,String(f.tool_name||"Tool")+" · "+f.rating+"/5 · "+f.status+"\\n"+String(f.comment||"(No comment)")+"\\nReply: "+String(f.reply||"(No reply)"),[{id:"feedbackreply:"+n,title:"Reply to visitor"},{id:"feedbackstatus:"+n+":reviewed",title:"Mark reviewed"},{id:"feedbackstatus:"+n+":archived",title:"Archive"},{id:"feedbackstatus:"+n+":new",title:"Mark new"},{id:"nav:feedback",title:"← Feedback list"},{id:"nav:home",title:"Main menu"}]);
   }
+  if(id.startsWith("feedbackreply:")){const n=Number(id.slice(13)),f=await env.DB.prepare("SELECT id FROM feedback WHERE id=?").bind(n).first();if(!f)return sendWhatsAppText(env,to,"Feedback not found.");await saveWhatsAppCmsSession(env,to,"feedback_reply",{id:n});return sendWhatsAppButtons(env,to,"Send your reply for feedback #"+n+". The visitor notification will be attempted.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+  if(id==="flow:cancel"){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return whatsappHomeMenu(env,to,admin);}
   if(id.startsWith("feedbackstatus:")){
     const p=id.split(":"),n=Number(p[1]),status=p[2];
     if(!Number.isSafeInteger(n)||!["new","reviewed","archived"].includes(status))return whatsappHomeMenu(env,to,admin);
@@ -784,6 +786,8 @@ async function whatsappMenuSelection(env,to,admin,id) {
   return whatsappHomeMenu(env,to,admin);
 }
 
+async function saveWhatsAppCmsSession(env,sender,flow,payload){const t=now();await env.DB.prepare("INSERT INTO whatsapp_cms_sessions (sender_wa_id,flow,step,payload,created_at,updated_at,expires_at) VALUES (?,?, 'input', ?,?,?,?) ON CONFLICT(sender_wa_id) DO UPDATE SET flow=excluded.flow,payload=excluded.payload,updated_at=excluded.updated_at,expires_at=excluded.expires_at").bind(sender,flow,JSON.stringify(payload),t,t,t+1800).run();}
+async function processWhatsAppCmsText(env,to,admin,value){const r=await env.DB.prepare("SELECT flow,payload,expires_at FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).first();if(!r)return false;if(Number(r.expires_at)<=now()){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppText(env,to,"Form expired. Open the menu and start again.");}const d=JSON.parse(r.payload||"{}"),reply=String(value||"").replace(/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g," ").trim().slice(0,1000);if(r.flow==="feedback_reply"){const target=await env.DB.prepare("SELECT visitor_hash,tool_slug FROM feedback WHERE id=?").bind(d.id).first();if(!target){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppText(env,to,"Feedback not found.");}const result=await env.DB.prepare("UPDATE feedback SET reply=?,replied_at=? WHERE id=?").bind(reply,now(),d.id).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();if(result.meta?.changes){const sent=await notifyFeedbackVisitor(env,target,reply);return sendWhatsAppButtons(env,to,"Reply saved. Visitor notifications sent: "+Number(sent||0)+".",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);}}return sendWhatsAppText(env,to,"Could not complete the current form.");}
 async function requestWhatsAppToolAction(env, sender, slug, action) {
   const tool = await env.DB.prepare(
     "SELECT slug,name,published FROM tools WHERE slug=?"
@@ -1012,7 +1016,7 @@ async function handleWhatsAppWebhook(request, env, url) {
           : "";
         if (sender !== env.WHATSAPP_ALLOWED_WA_ID || !/^\\d{8,20}$/.test(sender) ||
             !/^wamid\\./.test(messageId) || (!body && !selection) ||
-            body.length > 120 || selection.length > 256) continue;
+            body.length > 4000 || selection.length > 256) continue;
         const command = selection ? "MENU:" + selection : "MENU:HOME";
 
         const recent = await env.DB.prepare(
@@ -1026,8 +1030,7 @@ async function handleWhatsAppWebhook(request, env, url) {
         if (!inserted.meta?.changes) continue;
 
         try {
-          if (selection) await whatsappMenuSelection(env, sender, admin, selection);
-          else await whatsappHomeMenu(env, sender, admin);
+          if (selection) await whatsappMenuSelection(env, sender, admin, selection); else { const handled=await processWhatsAppCmsText(env,sender,admin,body); if(!handled) await whatsappHomeMenu(env,sender,admin); }
         } catch (error) {
           console.error("WHATSAPP_COMMAND_ERROR:", error?.message || error);
         }
