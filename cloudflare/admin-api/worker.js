@@ -1,0 +1,1334 @@
+const ORIGIN = "https://toolz.run.place";
+const SITE_ORIGIN = "https://toolz.run.place";
+const WORKER_ORIGIN = "https://toolz-admin-api.lakninduk.workers.dev";
+const GITHUB_OWNER = "BlazeVaultOfficial";
+const GITHUB_REPO = "toolz";
+const GITHUB_BRANCH = "main";
+
+const cors = {
+  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Credentials": "true",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Vary": "Origin"
+};
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...cors,
+      ...headers
+    }
+  });
+}
+
+function fail(message, status = 400) {
+  return json({ error: message }, status);
+}
+
+const now = () => Math.floor(Date.now() / 1000);
+const enc = new TextEncoder();
+
+function token(bytes = 32) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function hash(value) {
+  const data = await crypto.subtle.digest("SHA-256", enc.encode(value));
+  return [...new Uint8Array(data)]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+const PBKDF2_ITERATIONS = 100000;
+
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt: enc.encode(salt),
+    iterations: PBKDF2_ITERATIONS,
+    hash: "SHA-256"
+  }, key, 256);
+
+  return [...new Uint8Array(bits)]
+    .map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+const LINK_PBKDF2_ITERATIONS=100000;
+function linkB64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
+async function linkPasswordHash(password,salt){const key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:LINK_PBKDF2_ITERATIONS,hash:"SHA-256"},key,256);return linkB64Url(bits);}
+function randomLinkCode(length=7){const chars="23456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";const bytes=crypto.getRandomValues(new Uint8Array(length));return [...bytes].map(x=>chars[x%chars.length]).join("");}
+function safeLinkDestination(value){try{const u=new URL(value);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return null;return u.href;}catch{return null;}}
+
+async function readBody(request, max = 900000) {
+  const text = await request.text();
+
+  if (enc.encode(text).length > max) {
+    throw new Error("Request too large.");
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Invalid JSON.");
+  }
+}
+
+function cookie(request) {
+  const match = (request.headers.get("Cookie") || "")
+    .match(/(?:^|;\s*)tz_admin_session=([^;]+)/);
+
+  try {
+    return match ? decodeURIComponent(match[1]) : "";
+  } catch {
+    return "";
+  }
+}
+
+function bearerToken(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : "";
+}
+
+function getSessionToken(request) {
+  return bearerToken(request) || cookie(request);
+}
+
+function setCookie(value, age = 604800) {
+  return "tz_admin_session=" + encodeURIComponent(value) +
+    "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=" + age;
+}
+
+const clearCookie =
+  "tz_admin_session=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0";
+
+async function getAdmin(request, env) {
+  const value = getSessionToken(request);
+
+  if (!value) return null;
+
+  return await env.DB.prepare(
+    "SELECT a.id,a.username,a.role FROM admin_sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token_hash=? AND s.expires_at>?"
+  ).bind(await hash(value), now()).first();
+}
+
+function slugify(value) {
+  return String(value || "").toLowerCase().normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70);
+}
+
+function validSlug(value) {
+  return typeof value === "string" &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) &&
+    value.length <= 70;
+}
+
+function validUsername(value) {
+  return typeof value === "string" &&
+    /^[a-zA-Z0-9_.-]{3,32}$/.test(value);
+}
+
+function validPassword(value) {
+  return typeof value === "string" &&
+    value.length >= 12 &&
+    value.length <= 128;
+}
+
+async function createAdmin(env, username, password, role, createdBy = null) {
+  const salt = token(16);
+  const password_hash = await passwordHash(password, salt);
+
+  return env.DB.prepare(
+    "INSERT INTO admins (username,password_hash,password_salt,role,created_by,created_at) VALUES (?,?,?,?,?,?)"
+  ).bind(username, password_hash, salt, role, createdBy, now()).run();
+}
+
+function htmlEscape(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function xmlEscape(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&apos;"
+  })[c]);
+}
+
+// ============================================================
+// GITHUB API HELPERS
+// ============================================================
+
+function githubHeaders(env) {
+  if (!env.GITHUB_TOKEN) {
+    throw new Error("GitHub publishing is not configured. Add the GITHUB_TOKEN Worker secret.");
+  }
+
+  return {
+    "Authorization": "Bearer " + env.GITHUB_TOKEN,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+    "User-Agent": "Toolz-Auto-Publisher"
+  };
+}
+
+function githubContentsUrl(path) {
+  const safePath = path.split("/").map(encodeURIComponent).join("/");
+  return "https://api.github.com/repos/" + GITHUB_OWNER + "/" +
+    GITHUB_REPO + "/contents/" + safePath;
+}
+
+function base64EncodeUtf8(value) {
+  const bytes = enc.encode(value);
+  let binary = "";
+
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+
+  return btoa(binary);
+}
+
+function base64DecodeUtf8(value) {
+  const binary = atob(String(value || "").replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return new TextDecoder().decode(bytes);
+}
+
+async function githubGetFile(env, path) {
+  const response = await fetch(
+    githubContentsUrl(path) + "?ref=" + encodeURIComponent(GITHUB_BRANCH),
+    { headers: githubHeaders(env) }
+  );
+
+  if (response.status === 404) return null;
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error("GitHub read failed (" + response.status + "): " +
+      (data.message || "Unknown GitHub API error."));
+  }
+
+  if (!data.content || !data.sha) {
+    throw new Error("GitHub returned an unexpected file response for " + path + ".");
+  }
+
+  return {
+    sha: data.sha,
+    content: base64DecodeUtf8(data.content)
+  };
+}
+
+async function githubPutFile(env, path, content, message) {
+  const existing = await githubGetFile(env, path);
+
+  const payload = {
+    message,
+    content: base64EncodeUtf8(content),
+    branch: GITHUB_BRANCH
+  };
+
+  if (existing) payload.sha = existing.sha;
+
+  const response = await fetch(githubContentsUrl(path), {
+    method: "PUT",
+    headers: githubHeaders(env),
+    body: JSON.stringify(payload)
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error("GitHub write failed (" + response.status + "): " +
+      (data.message || "Unknown GitHub API error."));
+  }
+
+  return data;
+}
+
+async function githubDeleteFile(env, path, message) {
+  const existing = await githubGetFile(env, path);
+  if (!existing) return false;
+
+  const response = await fetch(githubContentsUrl(path), {
+    method: "DELETE",
+    headers: githubHeaders(env),
+    body: JSON.stringify({
+      message,
+      sha: existing.sha,
+      branch: GITHUB_BRANCH
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error("GitHub delete failed (" + response.status + "): " +
+      (data.message || "Unknown GitHub API error."));
+  }
+
+  return true;
+}
+
+// ============================================================
+// TOOL WRAPPER
+// Maintenance controller is automatically included here.
+// Original tool HTML stays unchanged.
+// ============================================================
+
+function makeToolWrapper(slug, name, description) {
+  const pageUrl = SITE_ORIGIN + "/tools/" + slug + "/";
+  const workerUrl = WORKER_ORIGIN + "/tools/" + slug + "/";
+  const title = htmlEscape(name + " | Toolz");
+  const desc = htmlEscape(description);
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${desc}">
+<link rel="canonical" href="${pageUrl}">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#08080d">
+
+<script src="${SITE_ORIGIN}/feedback.js" defer></script>
+<script src="${SITE_ORIGIN}/maintenance-client.js" defer></script>
+
+<style>
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  background:#08080d;
+  color:#fff;
+  font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif
+}
+body{overflow:hidden}
+iframe{
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+  background:#08080d
+}
+</style>
+</head>
+<body>
+<iframe
+  title="${htmlEscape(name)}"
+  src="${workerUrl}"
+  loading="eager"
+  referrerpolicy="strict-origin-when-cross-origin">
+</iframe>
+</body>
+</html>`;
+}
+
+async function updateSitemap(env, slug, published) {
+  const sitemapPath = "sitemap.xml";
+  const pageUrl = SITE_ORIGIN + "/tools/" + slug + "/";
+  const existing = await githubGetFile(env, sitemapPath);
+
+  let xml = existing
+    ? existing.content
+    : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n';
+
+  const escapedUrl = pageUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const entryPattern = new RegExp(
+    "<url>\\s*<loc>\\s*" + escapedUrl + "\\s*</loc>[\\s\\S]*?</url>\\s*",
+    "g"
+  );
+
+  xml = xml.replace(entryPattern, "");
+
+  if (published) {
+    const entry =
+      "  <url>\n" +
+      "    <loc>" + xmlEscape(pageUrl) + "</loc>\n" +
+      "    <lastmod>" + new Date().toISOString().slice(0, 10) + "</lastmod>\n" +
+      "    <changefreq>monthly</changefreq>\n" +
+      "    <priority>0.8</priority>\n" +
+      "  </url>\n";
+
+    if (/<\/urlset>/i.test(xml)) {
+      xml = xml.replace(/<\/urlset>/i, entry + "</urlset>");
+    } else {
+      throw new Error("sitemap.xml is missing its closing urlset element.");
+    }
+  }
+
+  await githubPutFile(
+    env,
+    sitemapPath,
+    xml,
+    (published ? "Add" : "Remove") + " Toolz sitemap entry: " + slug
+  );
+
+  return true;
+}
+
+async function publishToolToGitHub(env, tool) {
+  if (!env.GITHUB_TOKEN) {
+    throw new Error("GitHub publishing is not configured. Add the GITHUB_TOKEN Worker secret.");
+  }
+
+  const wrapperPath = "tools/" + tool.slug + "/index.html";
+
+  await githubPutFile(
+    env,
+    wrapperPath,
+    makeToolWrapper(tool.slug, tool.name, tool.description),
+    "Publish Toolz page: " + tool.slug
+  );
+
+  await updateSitemap(env, tool.slug, true);
+
+  return {
+    wrapper: SITE_ORIGIN + "/tools/" + tool.slug + "/",
+    maintenanceIntegrated: true,
+    sitemap: true
+  };
+}
+
+async function removeToolFromGitHub(env, slug, removeWrapper = false) {
+  if (!env.GITHUB_TOKEN) {
+    throw new Error("GitHub publishing is not configured. Add the GITHUB_TOKEN Worker secret.");
+  }
+
+  await updateSitemap(env, slug, false);
+
+  if (removeWrapper) {
+    await githubDeleteFile(
+      env,
+      "tools/" + slug + "/index.html",
+      "Remove Toolz page: " + slug
+    );
+  }
+
+  return true;
+}
+
+// ============================================================
+// MAINTENANCE HELPERS
+// ============================================================
+
+function normalizePagePath(value) {
+  if (typeof value !== "string" || !value.startsWith("/") ||
+      value.includes("?") || value.includes("#")) {
+    return null;
+  }
+
+  const normalized = value === "/"
+    ? "/"
+    : "/" + value.split("/").filter(Boolean).join("/") + "/";
+
+  if (
+    normalized.startsWith("/admin/") ||
+    normalized === "/admin" ||
+    normalized.startsWith("/api/")
+  ) {
+    return null;
+  }
+
+  return normalized;
+}
+
+async function getMaintenanceRule(env, pagePath) {
+  const siteRule = await env.DB.prepare(
+    "SELECT screen_type FROM maintenance_rules WHERE scope='site' AND enabled=1 LIMIT 1"
+  ).first();
+
+  if (siteRule) {
+    return {
+      active: true,
+      scope: "site",
+      screenType: siteRule.screen_type
+    };
+  }
+
+  const pageRule = await env.DB.prepare(
+    "SELECT screen_type FROM maintenance_rules WHERE scope='page' AND enabled=1 AND page_path=? LIMIT 1"
+  ).bind(pagePath).first();
+
+  if (pageRule) {
+    return {
+      active: true,
+      scope: "page",
+      screenType: pageRule.screen_type
+    };
+  }
+
+  return { active: false };
+}
+
+// ============================================================
+// MAIN REQUEST HANDLER
+// ============================================================
+
+async function handle(request, env) {
+  if (!env.DB) {
+    return fail("D1 binding DB is missing.", 503);
+  }
+
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
+
+  const origin = request.headers.get("Origin");
+
+  if (origin && origin !== ORIGIN) {
+    return fail("Invalid origin.", 403);
+  }
+
+  // PUBLIC MAINTENANCE STATUS API
+
+  if (path === "/api/maintenance/status" && method === "GET") {
+    const requestedPath = url.searchParams.get("path") || "/";
+    const normalizedPath = normalizePagePath(requestedPath);
+
+    if (!normalizedPath) {
+      return fail("Invalid page path.");
+    }
+
+    return json(await getMaintenanceRule(env, normalizedPath));
+  }
+
+  // SETUP STATUS
+
+  if (path === "/api/setup-status" && method === "GET") {
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM admins"
+    ).first();
+
+    return json({
+      initialized: Number(row?.total || 0) > 0
+    });
+  }
+
+  // PUBLIC TOOL LIST
+
+  if (path === "/api/tools" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT slug,name,description,category,icon FROM tools WHERE published=1 ORDER BY created_at DESC"
+    ).all();
+
+    return json({ tools: rows.results || [] });
+  }
+
+
+  // PUBLIC TOOL FEEDBACK
+  if (path === "/api/feedback" && method === "POST") {
+    let body;
+    try { body = await readBody(request, 6000); }
+    catch (e) { return fail(e.message, 413); }
+    const toolSlug = typeof body?.toolSlug === "string" ? body.toolSlug.trim() : "";
+    const toolName = typeof body?.toolName === "string" ? body.toolName.replace(/[\\x00-\\x1f\\x7f]/g, " ").trim().slice(0, 90) : "";
+    const comment = typeof body?.comment === "string" ? body.comment.replace(/[\\x00-\\x1f\\x7f]/g, " ").trim().slice(0, 300) : "";
+    const rating = Number(body?.rating);
+    const visitorId = typeof body?.visitorId === "string" ? body.visitorId : "";
+    if (!validSlug(toolSlug) || !toolName) return fail("Invalid tool information.");
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return fail("Choose a star rating from 1 to 5.");
+    if (!/^[a-f0-9-]{16,80}$/i.test(visitorId)) return fail("Feedback session is invalid. Refresh the page and try again.");
+    const visitorHash = await hash(visitorId);
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM feedback WHERE visitor_hash=? AND created_at>?").bind(visitorHash, now()-86400).first();
+    if (Number(recent?.total || 0) >= 8) return fail("You've reached the daily feedback limit. Please try again later.", 429);
+    const duplicate = await env.DB.prepare("SELECT id FROM feedback WHERE tool_slug=? AND visitor_hash=? AND created_at>? LIMIT 1").bind(toolSlug, visitorHash, now()-86400).first();
+    if (duplicate) return fail("You've already rated this tool recently. Thank you!", 409);
+    await env.DB.prepare("INSERT INTO feedback (tool_slug,tool_name,rating,comment,visitor_hash,status,created_at) VALUES (?,?,?,?,?,'new',?)").bind(toolSlug,toolName,rating,comment,visitorHash,now()).run();
+    return json({ok:true,message:"Thanks for helping improve Toolz!"},201);
+  }
+
+  // ============================================================
+  // ADMIN API
+  // ============================================================
+
+  if (path.startsWith("/api/admin/")) {
+    const parts = path.replace(/^\/api\/admin\/?/, "")
+      .split("/")
+      .filter(Boolean);
+
+    const action = parts[0] || "";
+
+    // FIRST OWNER SETUP
+
+    if (action === "setup" && method === "POST") {
+      const count = await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM admins"
+      ).first();
+
+      if (Number(count?.total || 0) > 0) {
+        return fail("Setup already completed.", 409);
+      }
+
+      if (!env.ADMIN_SETUP_KEY || env.ADMIN_SETUP_KEY.length < 32) {
+        return fail("Setup secret is missing.", 503);
+      }
+
+      let body;
+
+      try {
+        body = await readBody(request, 12000);
+      } catch (e) {
+        return fail(e.message);
+      }
+
+      if (
+        typeof body.setupKey !== "string" ||
+        await hash(body.setupKey) !== await hash(env.ADMIN_SETUP_KEY)
+      ) {
+        return fail("Invalid setup key.", 403);
+      }
+
+      if (!validUsername(body.username) || !validPassword(body.password)) {
+        return fail(
+          "Username must be 3-32 characters and password 12-128 characters."
+        );
+      }
+
+      try {
+        await createAdmin(env, body.username, body.password, "owner");
+
+        console.log("OWNER_SETUP_SUCCESS");
+
+        return json({ ok: true }, 201);
+      } catch (error) {
+        console.error(
+          "OWNER_SETUP_INSERT_ERROR:",
+          error?.message || String(error)
+        );
+
+        return fail("Could not create owner account.", 409);
+      }
+    }
+
+    // ADMIN LOGIN
+
+    if (action === "login" && method === "POST") {
+      let body;
+
+      try {
+        body = await readBody(request, 12000);
+      } catch (e) {
+        return fail(e.message);
+      }
+
+      if (
+        typeof body.username !== "string" ||
+        typeof body.password !== "string"
+      ) {
+        return fail("Enter username and password.");
+      }
+
+      const user = await env.DB.prepare(
+        "SELECT * FROM admins WHERE username=?"
+      ).bind(body.username).first();
+
+      if (
+        !user ||
+        await passwordHash(body.password, user.password_salt) !== user.password_hash
+      ) {
+        return fail("Incorrect username or password.", 401);
+      }
+
+      const session = token();
+
+      await env.DB.prepare(
+        "INSERT INTO admin_sessions (token_hash,admin_id,expires_at,created_at) VALUES (?,?,?,?)"
+      ).bind(await hash(session), user.id, now() + 604800, now()).run();
+
+      return json(
+        {
+          ok: true,
+          token: session,
+          admin: {
+            id: user.id,
+            username: user.username,
+            role: user.role
+          }
+        },
+        200,
+        { "Set-Cookie": setCookie(session) }
+      );
+    }
+
+    // LOGOUT
+
+    if (action === "logout" && method === "POST") {
+      const session = getSessionToken(request);
+
+      if (session) {
+        await env.DB.prepare(
+          "DELETE FROM admin_sessions WHERE token_hash=?"
+        ).bind(await hash(session)).run();
+      }
+
+      return json(
+        { ok: true },
+        200,
+        { "Set-Cookie": clearCookie }
+      );
+    }
+
+    const admin = await getAdmin(request, env);
+
+    // CURRENT ADMIN
+
+    if (action === "me" && method === "GET") {
+      if (!admin) {
+        return fail("Authentication required.", 401);
+      }
+
+      const stats = await env.DB.prepare(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published FROM tools"
+      ).first();
+
+      const admins = admin.role === "owner"
+        ? await env.DB.prepare("SELECT COUNT(*) AS total FROM admins").first()
+        : null;
+      const feedbackStats = await env.DB.prepare("SELECT COUNT(*) AS total FROM feedback").first();
+
+      return json({
+        admin,
+        stats: {
+          total: stats?.total || 0,
+          published: stats?.published || 0,
+          admins: admins?.total ?? null,
+          feedback: Number(feedbackStats?.total || 0)
+        }
+      });
+    }
+
+    if (!admin) {
+      return fail("Authentication required.", 401);
+    }
+
+
+    // FEEDBACK MANAGER: ADMIN + OWNER
+    if (action === "feedback") {
+      if (!["admin", "owner"].includes(admin.role)) return fail("Administrator access required.", 403);
+      if (method === "GET" && !parts[1]) {
+        const status = url.searchParams.get("status") || "all";
+        const search = (url.searchParams.get("search") || "").trim().slice(0, 100);
+        const conditions = [], values = [];
+        if (["new", "reviewed", "archived"].includes(status)) { conditions.push("status=?"); values.push(status); }
+        if (search) { conditions.push("(tool_name LIKE ? OR tool_slug LIKE ? OR comment LIKE ?)"); values.push("%"+search+"%","%"+search+"%","%"+search+"%"); }
+        const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
+        const rows = await env.DB.prepare("SELECT id,tool_slug,tool_name,rating,comment,status,created_at FROM feedback"+where+" ORDER BY created_at DESC LIMIT 100").bind(...values).all();
+        const stats = await env.DB.prepare("SELECT COUNT(*) AS total,ROUND(AVG(rating),2) AS average,SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS new_count FROM feedback").first();
+        return json({feedback:rows.results||[],stats:{total:Number(stats?.total||0),average:Number(stats?.average||0),new:Number(stats?.new_count||0)}});
+      }
+      if (parts[1] && parts[2] === "status" && method === "POST") {
+        const id=Number(parts[1]); if(!Number.isSafeInteger(id)||id<1)return fail("Invalid feedback ID.");
+        let body; try{body=await readBody(request,4000);}catch(e){return fail(e.message);}
+        if(!["new","reviewed","archived"].includes(body?.status))return fail("Invalid feedback status.");
+        const result=await env.DB.prepare("UPDATE feedback SET status=? WHERE id=?").bind(body.status,id).run();
+        if(!result.meta?.changes)return fail("Feedback not found.",404);
+        return json({ok:true,status:body.status});
+      }
+      if (parts[1] && method === "DELETE") {
+        const id=Number(parts[1]); if(!Number.isSafeInteger(id)||id<1)return fail("Invalid feedback ID.");
+        const result=await env.DB.prepare("DELETE FROM feedback WHERE id=?").bind(id).run();
+        if(!result.meta?.changes)return fail("Feedback not found.",404);
+        return json({ok:true});
+      }
+    }
+
+    // URL SHORTENER MANAGEMENT: ADMIN + OWNER
+    if(action==="links"){
+      if(!["admin","owner"].includes(admin.role))return fail("Administrator access required.",403);
+      if(!env.LINK_DB)return fail("URL database binding LINK_DB is missing.",503);
+      if(method==="GET"&&!parts[1]){
+        const search=(url.searchParams.get("search")||"").trim().slice(0,200),status=url.searchParams.get("status")||"all",conditions=[],values=[];
+        if(status==="active")conditions.push("is_active=1");if(status==="revoked")conditions.push("is_active=0");
+        if(search){conditions.push("(slug LIKE ? OR destination_url LIKE ?)");values.push("%"+search+"%","%"+search+"%");}
+        const where=conditions.length?" WHERE "+conditions.join(" AND "):"";
+        const rows=await env.LINK_DB.prepare("SELECT slug,destination_url,created_at,click_count,is_active,expires_at,CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END AS is_protected FROM links"+where+" ORDER BY created_at DESC LIMIT 250").bind(...values).all();
+        const stats=await env.LINK_DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) AS active,SUM(click_count) AS clicks FROM links").first();
+        return json({links:rows.results||[],stats:{total:Number(stats?.total||0),active:Number(stats?.active||0),clicks:Number(stats?.clicks||0)}});
+      }
+      if(method==="POST"&&!parts[1]){
+        let b;try{b=await readBody(request,12000);}catch(e){return fail(e.message);}
+        let rawUrl=typeof b.url==="string"?b.url.trim():"";if(rawUrl&&!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawUrl))rawUrl="https://"+rawUrl;
+        const destination=safeLinkDestination(rawUrl);if(!destination||destination.length>8192)return fail("Enter a valid HTTP or HTTPS destination URL.");
+        const alias=b.alias?String(b.alias).trim():"";if(alias&&!/^[A-Za-z0-9_-]{3,30}$/.test(alias))return fail("Custom alias must be 3-30 letters, numbers, underscores or hyphens.");
+        const password=b.password?String(b.password):null;if(password!==null&&(password.length<8||password.length>128))return fail("Password must be 8-128 characters.");
+        let expiresAt=null;if(b.expiresInDays!==null&&b.expiresInDays!==undefined&&b.expiresInDays!=="lifetime"){const days=Number(b.expiresInDays);if(!Number.isInteger(days)||days<1||days>30)return fail("Expiry must be lifetime or 1-30 days.");expiresAt=now()+days*86400;}
+        const slug=alias||randomLinkCode(),salt=password?linkB64Url(crypto.getRandomValues(new Uint8Array(16))):null,passwordHashValue=password?await linkPasswordHash(password,salt):null,id=linkB64Url(crypto.getRandomValues(new Uint8Array(16)));
+        try{await env.LINK_DB.prepare("INSERT INTO links (id,slug,destination_url,password_salt,password_hash,created_at,expires_at) VALUES (?,?,?,?,?,?,?)").bind(id,slug,destination,salt,passwordHashValue,now(),expiresAt).run();}
+        catch(e){if(String(e).includes("UNIQUE"))return fail("This short code is already taken.",409);console.error("ADMIN_LINK_CREATE_ERROR",e);return fail("Could not create short link.",500);}
+        return json({ok:true,slug,shortUrl:"https://toolz-link-api.lakninduk.workers.dev/s/"+encodeURIComponent(slug),expiresAt},201);
+      }
+      if(parts[1]&&parts[2]==="status"&&method==="POST"){
+        let b;try{b=await readBody(request,4000);}catch(e){return fail(e.message);}if(typeof b?.active!=="boolean")return fail("Choose whether this short link should be active.");
+        const result=await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(b.active?1:0,parts[1]).run();if(!result.meta?.changes)return fail("Short link not found.",404);return json({ok:true,active:b.active});
+      }
+      if(parts[1]&&parts[2]==="settings"&&method==="PUT"){
+        const slug=parts[1];let b;try{b=await readBody(request,12000);}catch(e){return fail(e.message);}
+        const expiresAt=b?.expiresAt===null?null:Number(b?.expiresAt);if(expiresAt!==null&&(!Number.isSafeInteger(expiresAt)||expiresAt<=now()))return fail("Expiry must be a future date, or choose Lifetime.");
+        const pa=b?.passwordAction||"keep";if(!["keep","remove","set"].includes(pa))return fail("Invalid password setting.");
+        let salt=null,ph=null;if(pa==="set"){if(typeof b.password!=="string"||b.password.length<8||b.password.length>128)return fail("Link password must be 8-128 characters.");salt=linkB64Url(crypto.getRandomValues(new Uint8Array(16)));ph=await linkPasswordHash(b.password,salt);}
+        const exists=await env.LINK_DB.prepare("SELECT slug FROM links WHERE slug=?").bind(slug).first();if(!exists)return fail("Short link not found.",404);
+        if(pa==="keep")await env.LINK_DB.prepare("UPDATE links SET expires_at=? WHERE slug=?").bind(expiresAt,slug).run();
+        else if(pa==="remove")await env.LINK_DB.prepare("UPDATE links SET expires_at=?,password_salt=NULL,password_hash=NULL WHERE slug=?").bind(expiresAt,slug).run();
+        else await env.LINK_DB.prepare("UPDATE links SET expires_at=?,password_salt=?,password_hash=? WHERE slug=?").bind(expiresAt,salt,ph,slug).run();
+        return json({ok:true,expiresAt});
+      }
+      if(parts[1]&&method==="PUT"&&!parts[2]){
+        let b;try{b=await readBody(request,12000);}catch(e){return fail(e.message);}const dest=safeLinkDestination(String(b?.destinationUrl||"").trim());
+        if(!dest||dest.length>8192)return fail("Enter a valid HTTP or HTTPS URL.");
+        const result=await env.LINK_DB.prepare("UPDATE links SET destination_url=? WHERE slug=?").bind(dest,parts[1]).run();if(!result.meta?.changes)return fail("Short link not found or destination unchanged.",404);
+        return json({ok:true,slug:parts[1],destination_url:dest});
+      }
+      if(parts[1]&&method==="DELETE"&&!parts[2]){
+        const result=await env.LINK_DB.prepare("DELETE FROM links WHERE slug=?").bind(parts[1]).run();if(!result.meta?.changes)return fail("Short link not found.",404);
+        await env.LINK_DB.prepare("DELETE FROM unlock_attempts WHERE slug=?").bind(parts[1]).run();return json({ok:true});
+      }
+    }
+
+    // MAINTENANCE MANAGEMENT - OWNER ONLY
+
+    if (action === "maintenance" && method === "GET") {
+      if (admin.role !== "owner") {
+        return fail("Owner access required.", 403);
+      }
+
+      const site = await env.DB.prepare(
+        "SELECT id,screen_type,enabled FROM maintenance_rules WHERE scope='site' LIMIT 1"
+      ).first();
+
+      const pages = await env.DB.prepare(
+        "SELECT id,page_path,screen_type,enabled FROM maintenance_rules WHERE scope='page' ORDER BY page_path"
+      ).all();
+
+      return json({
+        site: site || {
+          enabled: 0,
+          screen_type: "maintenance"
+        },
+        pages: pages.results || []
+      });
+    }
+
+    // UPDATE FULL-SITE MAINTENANCE
+
+    if (action === "maintenance" && parts[1] === "site" && method === "PUT") {
+      if (admin.role !== "owner") {
+        return fail("Owner access required.", 403);
+      }
+
+      let b;
+
+      try {
+        b = await readBody(request, 4000);
+      } catch (e) {
+        return fail(e.message);
+      }
+
+      const enabled = b.enabled ? 1 : 0;
+      const screenType = b.screenType === "deactivated"
+        ? "deactivated"
+        : "maintenance";
+
+      await env.DB.prepare(
+        "INSERT INTO maintenance_rules (scope,page_path,screen_type,enabled,created_by,created_at,updated_at) VALUES ('site',NULL,?,?,?, ?,?) ON CONFLICT(scope) WHERE scope='site' DO UPDATE SET screen_type=excluded.screen_type,enabled=excluded.enabled,updated_at=excluded.updated_at"
+      ).bind(
+        screenType,
+        enabled,
+        admin.id,
+        now(),
+        now()
+      ).run();
+
+      return json({ ok: true });
+    }
+
+    // ADD OR UPDATE PAGE MAINTENANCE
+
+    if (action === "maintenance" && parts[1] === "pages" && method === "POST") {
+      if (admin.role !== "owner") {
+        return fail("Owner access required.", 403);
+      }
+
+      let b;
+
+      try {
+        b = await readBody(request, 4000);
+      } catch (e) {
+        return fail(e.message);
+      }
+
+      const pagePath = normalizePagePath(b.pagePath);
+
+      if (!pagePath) {
+        return fail("Invalid public page path.");
+      }
+
+      const screenType = b.screenType === "deactivated"
+        ? "deactivated"
+        : "maintenance";
+
+      await env.DB.prepare(
+        "INSERT INTO maintenance_rules (scope,page_path,screen_type,enabled,created_by,created_at,updated_at) VALUES ('page',?,?,?,?,?,?) ON CONFLICT(page_path) WHERE scope='page' DO UPDATE SET screen_type=excluded.screen_type,enabled=1,updated_at=excluded.updated_at"
+      ).bind(
+        pagePath,
+        screenType,
+        1,
+        admin.id,
+        now(),
+        now()
+      ).run();
+
+      return json({ ok: true });
+    }
+
+    // DELETE PAGE MAINTENANCE RULE
+
+    if (
+      action === "maintenance" &&
+      parts[1] === "pages" &&
+      parts[2] &&
+      method === "DELETE"
+    ) {
+      if (admin.role !== "owner") {
+        return fail("Owner access required.", 403);
+      }
+
+      const id = Number(parts[2]);
+
+      if (!Number.isInteger(id)) {
+        return fail("Invalid maintenance rule.");
+      }
+
+      await env.DB.prepare(
+        "DELETE FROM maintenance_rules WHERE id=? AND scope='page'"
+      ).bind(id).run();
+
+      return json({ ok: true });
+    }
+
+    // TOOL SOURCE
+
+    if (
+      action === "tools" &&
+      parts[1] &&
+      parts[2] === "source" &&
+      method === "GET"
+    ) {
+      const row = await env.DB.prepare(
+        "SELECT html FROM tools WHERE slug=?"
+      ).bind(parts[1]).first();
+
+      return row
+        ? json({ html: row.html })
+        : fail("Tool not found.", 404);
+    }
+
+    // LIST TOOLS
+
+    if (action === "tools" && method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,slug,name,description,category,icon,published,updated_at FROM tools ORDER BY updated_at DESC"
+      ).all();
+
+      return json({ tools: rows.results || [] });
+    }
+
+    // CREATE TOOL
+
+    if (action === "tools" && method === "POST") {
+      let b;
+
+      try {
+        b = await readBody(request, 800000);
+      } catch (e) {
+        return fail(e.message, 413);
+      }
+
+      const name = String(b.name || "").trim().slice(0, 90);
+      const description = String(b.description || "").trim().slice(0, 240);
+      const category = String(b.category || "Utilities").slice(0, 40);
+      const icon = String(b.icon || "🧰").slice(0, 12);
+      const slug = slugify(b.slug || name);
+
+      if (
+        !name ||
+        !description ||
+        !validSlug(slug) ||
+        typeof b.html !== "string" ||
+        !b.html.trim()
+      ) {
+        return fail("Complete all required fields.");
+      }
+
+      if (enc.encode(b.html).length > 750000) {
+        return fail("HTML too large.", 413);
+      }
+
+      try {
+        await env.DB.prepare(
+          "INSERT INTO tools (slug,name,description,category,icon,html,published,created_by,updated_at,created_at) VALUES (?,?,?,?,?,?,1,?,?,?)"
+        ).bind(
+          slug, name, description, category, icon,
+          b.html, admin.id, now(), now()
+        ).run();
+
+        let publish;
+
+        try {
+          publish = await publishToolToGitHub(env, {
+            slug, name, description
+          });
+        } catch (error) {
+          console.error("GITHUB_PUBLISH_ERROR:", error?.message || error);
+          publish = { error: error?.message || "GitHub publishing failed." };
+        }
+
+        return json({ ok: true, slug, publish }, 201);
+      } catch (error) {
+        console.error("TOOL_CREATE_ERROR:", error?.message || error);
+        return fail("Could not create tool. Check Worker logs.", 409);
+      }
+    }
+
+    // UPDATE TOOL
+
+    if (action === "tools" && parts[1] && method === "PUT") {
+      const slug = parts[1];
+
+      if (!validSlug(slug)) {
+        return fail("Invalid slug.");
+      }
+
+      let b;
+
+      try {
+        b = await readBody(request, 800000);
+      } catch (e) {
+        return fail(e.message, 413);
+      }
+
+      const name = String(b.name || "").trim().slice(0, 90);
+      const description = String(b.description || "").trim().slice(0, 240);
+
+      if (
+        !name ||
+        !description ||
+        typeof b.html !== "string" ||
+        !b.html.trim()
+      ) {
+        return fail("Complete all required fields.");
+      }
+
+      if (enc.encode(b.html).length > 750000) {
+        return fail("HTML too large.", 413);
+      }
+
+      const result = await env.DB.prepare(
+        "UPDATE tools SET name=?,description=?,category=?,icon=?,html=?,updated_at=? WHERE slug=?"
+      ).bind(
+        name,
+        description,
+        String(b.category || "Utilities").slice(0, 40),
+        String(b.icon || "🧰").slice(0, 12),
+        b.html,
+        now(),
+        slug
+      ).run();
+
+      if (!result.meta?.changes) {
+        return fail("Tool not found.", 404);
+      }
+
+      const current = await env.DB.prepare(
+        "SELECT published FROM tools WHERE slug=?"
+      ).bind(slug).first();
+
+      let publish = { skipped: true, reason: "Tool is not published." };
+
+      if (current?.published) {
+        try {
+          publish = await publishToolToGitHub(env, {
+            slug, name, description
+          });
+        } catch (error) {
+          console.error("GITHUB_UPDATE_ERROR:", error?.message || error);
+          publish = { error: error?.message || "GitHub publishing failed." };
+        }
+      }
+
+      return json({ ok: true, slug, publish });
+    }
+
+    // TOOL VISIBILITY
+
+    if (
+      action === "tools" &&
+      parts[1] &&
+      parts[2] === "visibility" &&
+      method === "POST"
+    ) {
+      const slug = parts[1];
+
+      if (!validSlug(slug)) {
+        return fail("Invalid slug.");
+      }
+
+      let b;
+
+      try {
+        b = await readBody(request, 4000);
+      } catch (e) {
+        return fail(e.message);
+      }
+
+      const published = b.published ? 1 : 0;
+
+      const result = await env.DB.prepare(
+        "UPDATE tools SET published=?,updated_at=? WHERE slug=?"
+      ).bind(published, now(), slug).run();
+
+      if (!result.meta?.changes) {
+        return fail("Tool not found.", 404);
+      }
+
+      let publish;
+
+      try {
+        if (published) {
+          const tool = await env.DB.prepare(
+            "SELECT slug,name,description FROM tools WHERE slug=?"
+          ).bind(slug).first();
+
+          publish = await publishToolToGitHub(env, tool);
+        } else {
+          await removeToolFromGitHub(env, slug, false);
+          publish = { sitemap: false, removed: true };
+        }
+      } catch (error) {
+        console.error("GITHUB_VISIBILITY_ERROR:", error?.message || error);
+        publish = { error: error?.message || "GitHub sync failed." };
+      }
+
+      return json({ ok: true, published: !!published, publish });
+    }
+
+    // DELETE TOOL
+
+    if (action === "tools" && parts[1] && method === "DELETE") {
+      const slug = parts[1];
+
+      if (!validSlug(slug)) {
+        return fail("Invalid slug.");
+      }
+
+      const result = await env.DB.prepare(
+        "DELETE FROM tools WHERE slug=?"
+      ).bind(slug).run();
+
+      if (!result.meta?.changes) {
+        return fail("Tool not found.", 404);
+      }
+
+      let publish;
+
+      try {
+        await removeToolFromGitHub(env, slug, true);
+        publish = { sitemap: false, wrapperRemoved: true };
+      } catch (error) {
+        console.error("GITHUB_DELETE_SYNC_ERROR:", error?.message || error);
+        publish = { error: error?.message || "GitHub cleanup failed." };
+      }
+
+      return json({ ok: true, publish });
+    }
+
+    // ADMIN MANAGEMENT
+
+    if (action === "admins" && admin.role === "owner") {
+      if (method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT id,username,role,created_at FROM admins ORDER BY created_at"
+        ).all();
+
+        return json({ admins: rows.results || [] });
+      }
+
+      if (method === "POST") {
+        let b;
+
+        try {
+          b = await readBody(request, 12000);
+        } catch (e) {
+          return fail(e.message);
+        }
+
+        if (!validUsername(b.username) || !validPassword(b.password)) {
+          return fail("Invalid username or password.");
+        }
+
+        try {
+          await createAdmin(
+            env,
+            b.username,
+            b.password,
+            b.role === "owner" ? "owner" : "admin",
+            admin.id
+          );
+
+          return json({ ok: true }, 201);
+        } catch (error) {
+          console.error("ADMIN_CREATE_ERROR:", error?.message || error);
+          return fail("Could not create admin account.", 409);
+        }
+      }
+
+      if (method === "DELETE" && parts[1]) {
+        const id = Number(parts[1]);
+
+        if (!Number.isInteger(id) || id === admin.id) {
+          return fail("Cannot remove your own account.");
+        }
+
+        const target = await env.DB.prepare(
+          "SELECT id,role FROM admins WHERE id=?"
+        ).bind(id).first();
+
+        if (!target) {
+          return fail("Admin not found.", 404);
+        }
+
+        const owners = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM admins WHERE role='owner'"
+        ).first();
+
+        if (target.role === "owner" && Number(owners.total) <= 1) {
+          return fail("At least one owner must remain.", 409);
+        }
+
+        await env.DB.prepare(
+          "DELETE FROM admin_sessions WHERE admin_id=?"
+        ).bind(id).run();
+
+        await env.DB.prepare(
+          "DELETE FROM admins WHERE id=?"
+        ).bind(id).run();
+
+        return json({ ok: true });
+      }
+    }
+
+    return fail("Endpoint not found.", 404);
+  }
+
+  // ============================================================
+  // PUBLIC TOOL VIEW
+  // ============================================================
+
+  if (path.startsWith("/tools/") && method === "GET") {
+    const slug = path.split("/")[2] || "";
+
+    if (!validSlug(slug)) {
+      return new Response("Tool not found.", {
+        status: 404,
+        headers: cors
+      });
+    }
+
+    const tool = await env.DB.prepare(
+      "SELECT name,html FROM tools WHERE slug=? AND published=1"
+    ).bind(slug).first();
+
+    if (!tool) {
+      return new Response("Tool not found.", {
+        status: 404,
+        headers: cors
+      });
+    }
+
+    const bytes = enc.encode(tool.html);
+    let binary = "";
+
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(
+        ...bytes.subarray(i, i + 0x8000)
+      );
+    }
+
+    const encoded = btoa(binary);
+    const title = htmlEscape(tool.name);
+
+    const page =
+      '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + title + ' | Toolz</title>' +
+      '<style>html,body{margin:0;background:#08080d;color:white;font-family:Inter,system-ui,sans-serif}.bar{height:58px;display:flex;align-items:center;padding:0 18px;background:#101017}.brand{font-weight:900}.brand b{color:#f59e0b}.back{margin-left:auto;color:#fbbf24}iframe{width:100%;height:calc(100vh - 58px);border:0;background:white}</style>' +
+      '</head><body><header class="bar">' +
+      '<div class="brand">T toolz<b>.run.place</b></div>' +
+      '<a class="back" href="https://toolz.run.place/">← All tools</a>' +
+      '</header><iframe id="tool-frame" sandbox="allow-scripts allow-forms allow-downloads"></iframe>' +
+      '<script>const binary=atob("' + encoded +
+      '");const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));document.getElementById("tool-frame").srcdoc=new TextDecoder().decode(bytes);</script>' +
+      '</body></html>';
+
+    return new Response(page, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+
+  return fail("Not found.", 404);
+}
+
+// ============================================================
+// WORKER ENTRY POINT
+// ============================================================
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await handle(request, env);
+    } catch (error) {
+      console.error("WORKER_ERROR:", error?.message || error);
+      return fail("Server error. Check Worker logs.", 500);
+    }
+  }
+};
