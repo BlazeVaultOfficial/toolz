@@ -149,15 +149,39 @@ async function loadTools(){
 async function loadFeedback(){
   const status=$("feedbackStatus").value,search=$("feedbackSearch").value.trim();
   const d=await api("feedback?status="+encodeURIComponent(status)+"&search="+encodeURIComponent(search));
-  $("feedbackTotal").textContent=d.stats.total;$("feedbackNew").textContent=d.stats.new;
+  $("feedbackTotal").textContent=d.stats.total;
+  $("feedbackNew").textContent=d.stats.new;
   $("feedbackAverage").textContent=d.stats.total?Number(d.stats.average).toFixed(2)+" / 5":"—";
-  const rows=d.feedback||[];
-  if(!rows.length){$("feedbackList").innerHTML='<div class="empty">No feedback found for this filter.</div>';return;}
-  $("feedbackList").innerHTML=rows.map(f=>{
-    const stars="★".repeat(Number(f.rating))+"☆".repeat(5-Number(f.rating)),date=new Date(Number(f.created_at)*1000).toLocaleString();
-    const next=f.status==="new"?"reviewed":"new",label=f.status==="new"?"Mark reviewed":"Reopen";
-    return '<article class="item" style="align-items:flex-start"><div class="itemicon">★</div><div class="itembody"><strong>'+esc(f.tool_name)+' <span style="color:#fbbf24;letter-spacing:1px">'+stars+'</span></strong><small>/'+esc(f.tool_slug)+'/ · '+esc(date)+' · #'+esc(f.id)+' · '+esc(f.status)+'</small><p style="margin:9px 0 0;color:#ddd1e4;font-size:12px;line-height:1.6;overflow-wrap:anywhere">'+(f.comment?esc(f.comment):'<span style="color:#817788">No written comment</span>')+'</p>'+(f.reply?'<p style="margin:9px 0 0;padding:9px;border-left:2px solid #a855f7;background:#17121f;color:#d8c8e8;font-size:11px;line-height:1.6">Toolz reply: '+esc(f.reply)+'</p>':'')+'<div class="actions" style="margin-top:11px"><button class="mini" data-feedback-reply="'+esc(f.id)+'">'+(f.reply?"Edit reply":"Reply to visitor")+"</button><button class="mini" data-feedback-status="'+esc(f.id)+'" data-status="'+next+'">'+label+'</button><button class="mini warn" data-feedback-status="'+esc(f.id)+'" data-status="archived">Archive</button><button class="mini del" data-feedback-delete="'+esc(f.id)+'">Delete</button><a class="mini" style="text-decoration:none" href="/'+encodeURIComponent(f.tool_slug)+'/" target="_blank" rel="noopener">Open tool ↗</a></div></div></article>';
-  }).join("");
+  const rows=d.feedback||[],list=$("feedbackList");
+  list.replaceChildren();
+  if(!rows.length){list.innerHTML='<div class="empty">No feedback found for this filter.</div>';return;}
+  rows.forEach(f=>{
+    const card=document.createElement("article");
+    card.className="item";
+    card.style.alignItems="flex-start";
+    const icon=document.createElement("div");icon.className="itemicon";icon.textContent="★";
+    const body=document.createElement("div");body.className="itembody";
+    const title=document.createElement("strong");title.textContent=f.tool_name+"  "+"★".repeat(Number(f.rating))+"☆".repeat(5-Number(f.rating));
+    const meta=document.createElement("small");meta.textContent="/"+f.tool_slug+"/ · "+new Date(Number(f.created_at)*1000).toLocaleString()+" · #"+f.id+" · "+f.status;
+    const comment=document.createElement("p");comment.style.cssText="margin:9px 0 0;color:#ddd1e4;font-size:12px;line-height:1.6;overflow-wrap:anywhere";comment.textContent=f.comment||"No written comment";
+    body.append(title,meta,comment);
+    if(f.reply){
+      const existing=document.createElement("p");
+      existing.style.cssText="margin:9px 0 0;padding:9px;border-left:2px solid #a855f7;background:#17121f;color:#d8c8e8;font-size:11px;line-height:1.6;white-space:pre-wrap";
+      existing.textContent="Toolz reply: "+f.reply;
+      body.append(existing);
+    }
+    const actions=document.createElement("div");actions.className="actions";actions.style.marginTop="11px";
+    const reply=document.createElement("button");reply.className="mini";reply.dataset.feedbackReply=String(f.id);reply.textContent=f.reply?"Edit reply":"Reply to visitor";
+    const next=f.status==="new"?"reviewed":"new";
+    const statusLabel=f.status==="new"?"Mark reviewed":"Reopen";
+    const review=document.createElement("button");review.className="mini";review.dataset.feedbackStatus=String(f.id);review.dataset.status=next;review.textContent=statusLabel;
+    const archive=document.createElement("button");archive.className="mini warn";archive.dataset.feedbackStatus=String(f.id);archive.dataset.status="archived";archive.textContent="Archive";
+    const del=document.createElement("button");del.className="mini del";del.dataset.feedbackDelete=String(f.id);del.textContent="Delete";
+    const open=document.createElement("a");open.className="mini";open.style.textDecoration="none";open.href="/"+encodeURIComponent(f.tool_slug)+"/";open.target="_blank";open.rel="noopener";open.textContent="Open tool ↗";
+    actions.append(reply,review,archive,del,open);
+    body.append(actions);card.append(icon,body);list.append(card);
+  });
 }
 async function loadAdmins(){
   if(currentAdmin.role!=="owner")return;
