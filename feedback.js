@@ -44,5 +44,63 @@ const showReplies=async()=>{replyOverlay.classList.add("open");const list=replyO
 replyTrigger.onclick=showReplies;replyOverlay.querySelector("#tz-reply-close").onclick=()=>replyOverlay.classList.remove("open");replyOverlay.onclick=e=>{if(e.target===replyOverlay)replyOverlay.classList.remove("open");};
 const checkReplies=async()=>{try{const r=await fetch(API+"/replies?visitorId="+encodeURIComponent(visitorId),{cache:"no-store"});if(!r.ok)return;const d=await r.json();if((d.replies||[]).length){replyTrigger.hidden=false;replyTrigger.textContent="✉ Toolz replied ("+d.replies.length+")";}}catch{}};
 checkReplies();setInterval(checkReplies,60000);
+
+// Optional browser push notifications for replies. Requires an explicit visitor opt-in.
+const VAPID_PUBLIC_KEY = "BF73EIAvlNOBpMXN2df9Vfw9hXTSuaKXutT33j4Us27LCTpzCxLxfGPGrCHhirzYHqkHJfpqzeP9ZVSY0xBrfCA";
+const pushButton = document.createElement("button");
+pushButton.type = "button";
+pushButton.id = "tz-push-enable";
+pushButton.textContent = "🔔 Enable reply notifications";
+pushButton.style.cssText = "position:fixed;z-index:2147482999;right:16px;bottom:68px;border:1px solid #493653;border-radius:999px;padding:10px 14px;background:#17121f;color:#e9d8ff;font:700 11px Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0008;cursor:pointer";
+document.body.append(pushButton);
+function pushApplicationKey(value) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const raw = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function updatePushButton() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    pushButton.hidden = true; return;
+  }
+  if (Notification.permission === "denied") { pushButton.hidden = true; return; }
+  try {
+    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) { pushButton.hidden = true; return; }
+    pushButton.hidden = false;
+  } catch {
+    // A sandboxed embedded tool cannot register a service worker. Keep the existing reply inbox available.
+    pushButton.hidden = true;
+  }
+}
+pushButton.onclick = async () => {
+  pushButton.disabled = true;
+  const original = pushButton.textContent;
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") throw new Error("Notifications were not enabled.");
+    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: pushApplicationKey(VAPID_PUBLIC_KEY)
+    });
+    const response = await fetch(API + "/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId, subscription: subscription.toJSON() })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Could not save notification settings.");
+    pushButton.textContent = "✓ Notifications enabled";
+    pushButton.hidden = true;
+  } catch (error) {
+    pushButton.textContent = error.message || "Could not enable notifications";
+    pushButton.disabled = false;
+    setTimeout(() => { pushButton.textContent = original; }, 3500);
+  }
+};
+updatePushButton();
+
 try{if(!ratingCooldownActive&&!sessionStorage.getItem(sessionKey))setTimeout(()=>{if(!document.hidden)open();},25000);}catch{}
 })();
