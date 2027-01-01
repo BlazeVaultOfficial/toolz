@@ -772,9 +772,6 @@ async function handleWhatsAppWebhook(request, env, url) {
   }
 
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS whatsapp_webhook_events (message_id TEXT PRIMARY KEY, sender_wa_id TEXT NOT NULL, command TEXT NOT NULL, received_at INTEGER NOT NULL)"
-  ).run();
-  await env.DB.prepare(
     "DELETE FROM whatsapp_webhook_events WHERE received_at<?"
   ).bind(now() - 2592000).run();
 
