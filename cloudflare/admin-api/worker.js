@@ -736,7 +736,7 @@ async function handleWhatsAppWebhook(request, env, url) {
     return new Response("Method not allowed.", { status: 405 });
   }
 
-  if (!env.WHATSAPP_APP_SECRET || !env.WHATSAPP_ALLOWED_WA_ID || !env.WHATSAPP_ADMIN_ID) {
+  if (!env.WHATSAPP_APP_SECRET || !env.WHATSAPP_ALLOWED_WA_ID || !env.WHATSAPP_ADMIN_USERNAME) {
     return new Response("Webhook is not configured.", { status: 503 });
   }
 
@@ -760,13 +760,13 @@ async function handleWhatsAppWebhook(request, env, url) {
     return new Response("EVENT_RECEIVED", { status: 200 });
   }
 
-  const adminId = Number(env.WHATSAPP_ADMIN_ID);
-  if (!Number.isSafeInteger(adminId) || adminId < 1) {
+  const adminUsername = String(env.WHATSAPP_ADMIN_USERNAME || "").trim();
+  if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(adminUsername)) {
     return new Response("Webhook admin is not configured.", { status: 503 });
   }
   const admin = await env.DB.prepare(
-    "SELECT id,username,role FROM admins WHERE id=?"
-  ).bind(adminId).first();
+    "SELECT id,username,role FROM admins WHERE username=?"
+  ).bind(adminUsername).first();
   if (!admin || admin.role !== "owner") {
     return new Response("Configured WhatsApp account must map to an owner.", { status: 403 });
   }
