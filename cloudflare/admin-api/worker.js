@@ -667,6 +667,176 @@ async function sendWhatsAppText(env, recipient, message) {
   return true;
 }
 
+async function sendWhatsAppInteractive(env, recipient, interactive) {
+  const version = /^v\d+\.\d+$/.test(env.WHATSAPP_GRAPH_VERSION || "") ? env.WHATSAPP_GRAPH_VERSION : "v27.0";
+  const response = await fetch("https://graph.facebook.com/" + version + "/" + env.WHATSAPP_PHONE_NUMBER_ID + "/messages", {
+    method: "POST", headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: recipient, type: "interactive", interactive })
+  });
+  if (!response.ok) { const detail = await response.text().catch(() => ""); console.error("WHATSAPP_INTERACTIVE_SEND_FAILED", response.status, detail.slice(0,300)); throw new Error("WhatsApp menu send failed."); }
+}
+async function sendWhatsAppMenu(env, to, title, body, rows) {
+  const safe = rows.slice(0,10).map(r=>({id:String(r.id).slice(0,200),title:String(r.title).slice(0,24),...(r.description?{description:String(r.description).slice(0,72)}:{})}));
+  if(!safe.length)safe.push({id:"nav:home",title:"Main menu"});
+  return sendWhatsAppInteractive(env,to,{type:"list",header:{type:"text",text:title.slice(0,60)},body:{text:body.slice(0,1024)},footer:{text:"TOOLZ CMS · Secure admin menu"},action:{button:"Select an option",sections:[{title:"CMS menu",rows:safe}]}});
+}
+async function sendWhatsAppButtons(env,to,body,buttons) {
+  return sendWhatsAppInteractive(env,to,{type:"button",body:{text:body.slice(0,1024)},action:{buttons:buttons.slice(0,3).map(b=>({type:"reply",reply:{id:String(b.id).slice(0,256),title:String(b.title).slice(0,20)}}))}});
+}
+async function whatsappHomeMenu(env,to,admin) {
+  const rows=[
+    {id:"nav:dashboard",title:"📊 Dashboard",description:"Website and CMS overview"},
+    {id:"nav:tools",title:"🧰 Tools Manager",description:"Browse and manage tools"},
+    {id:"nav:feedback",title:"💬 Feedback",description:"Review visitor feedback"},
+    {id:"nav:links",title:"🔗 Short Links",description:"Manage short links"},
+    {id:"nav:maintenance",title:"🛠 Maintenance",description:"Site and page availability"},
+    ...(admin.role==="owner"?[{id:"nav:admins",title:"👥 Admin Accounts",description:"Administrator access"}]:[]),
+    {id:"nav:help",title:"❔ Help",description:"How to use this menu"}
+  ];
+  return sendWhatsAppMenu(env,to,"✦ TOOLZ CMS STUDIO","Welcome. Select a section below. No command words are needed.",rows);
+}
+async function whatsappMenuSelection(env,to,admin,id) {
+  if(!id||id==="nav:home")return whatsappHomeMenu(env,to,admin);
+  if(id==="nav:help")return sendWhatsAppMenu(env,to,"Help & Guide","Navigate using the interactive lists and buttons. The system will request text only when a field value is required.",[{id:"nav:home",title:"← Main menu"},{id:"nav:tools",title:"Tools Manager"},{id:"nav:feedback",title:"Feedback"}]);
+  if(id==="nav:dashboard"){
+    const t=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) published FROM tools").first();
+    const f=await env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) fresh,ROUND(AVG(rating),2) average FROM feedback").first();
+    const m=await env.DB.prepare("SELECT enabled FROM maintenance_rules WHERE scope='site' LIMIT 1").first();
+    return sendWhatsAppMenu(env,to,"📊 CMS Dashboard","TOOLS: "+Number(t?.total||0)+" total · "+Number(t?.published||0)+" published\nFEEDBACK: "+Number(f?.total||0)+" total · "+Number(f?.fresh||0)+" new · "+Number(f?.average||0)+"/5 avg\nSITE: "+(m?.enabled?"Maintenance ON":"Online"),[{id:"nav:tools",title:"Manage tools"},{id:"nav:feedback",title:"View feedback"},{id:"nav:home",title:"← Main menu"}]);
+  }
+  if(id==="nav:tools"){
+    const q=await env.DB.prepare("SELECT name,slug,published,category FROM tools ORDER BY updated_at DESC LIMIT 7").all();
+    const rows=(q.results||[]).map(t=>({id:"tool:"+t.slug,title:(t.published?"🟢 ":"⚪ ")+t.name,description:t.category+" · "+(t.published?"Published":"Hidden")}));
+    rows.push({id:"tool:create",title:"➕ Create tool",description:"Guided HTML draft setup"},{id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"🧰 Tools Manager","Select a tool or create a draft.",rows);
+  }
+  if(id==="tool:create"){await saveWhatsAppCmsSession(env,to,"tool_create",{step:"name"});return sendWhatsAppButtons(env,to,"Create a new Toolz draft. Step 1 of 4: send the tool name.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("tool:edit:")){
+    const slug=id.slice(10),t=await env.DB.prepare("SELECT slug,name,description,category FROM tools WHERE slug=?").bind(slug).first();if(!t)return sendWhatsAppText(env,to,"Tool not found.");
+    await saveWhatsAppCmsSession(env,to,"tool_edit",{slug,name:t.name,description:t.description,step:"name"});
+    return sendWhatsAppButtons(env,to,"Edit "+slug+". Step 1 of 3: send the new name.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("askdelete:link:")){const slug=id.slice(15);return sendWhatsAppButtons(env,to,"Permanently delete short link "+slug+"?",[{id:"delete:link:"+slug,title:"Confirm delete"},{id:"nav:links",title:"Cancel"}]);}
+  if(id.startsWith("askdelete:feedback:")){const n=Number(id.slice(19));return sendWhatsAppButtons(env,to,"Permanently delete feedback #"+n+"?",[{id:"delete:feedback:"+n,title:"Confirm delete"},{id:"nav:feedback",title:"Cancel"}]);}
+  if(id.startsWith("askdelete:")){
+    const slug=id.slice(10);return sendWhatsAppButtons(env,to,"Permanently delete tool "+slug+" and its public page?",[{id:"delete:tool:"+slug,title:"Confirm delete"},{id:"nav:tools",title:"Cancel"}]);
+  }
+  if(id.startsWith("delete:tool:")){
+    const slug=id.slice(12),t=await env.DB.prepare("SELECT slug FROM tools WHERE slug=?").bind(slug).first();if(!t)return sendWhatsAppText(env,to,"Tool not found.");
+    await env.DB.prepare("DELETE FROM tools WHERE slug=?").bind(slug).run();try{await removeToolFromGitHub(env,slug,true);}catch(e){console.error("WHATSAPP_TOOL_DELETE_SYNC_ERROR",e?.message||e);return sendWhatsAppText(env,to,"Tool deleted from CMS, but public cleanup failed. Check Worker logs.");}
+    return sendWhatsAppButtons(env,to,"Tool "+slug+" deleted.",[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("tool:")){
+    const slug=id.slice(5),t=await env.DB.prepare("SELECT name,slug,description,category,published,updated_at FROM tools WHERE slug=?").bind(slug).first();
+    if(!t)return sendWhatsAppButtons(env,to,"Tool not found.",[{id:"nav:tools",title:"Back to tools"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppMenu(env,to,t.name+" ["+slug+"]","Category: "+t.category+"\nStatus: "+(t.published?"Published":"Hidden")+"\nUpdated: "+new Date(Number(t.updated_at||0)*1000).toISOString().slice(0,10)+"\n"+String(t.description||"").slice(0,300),[{id:(t.published?"askhide:":"askshow:")+slug,title:t.published?"Hide tool":"Publish tool"},{id:"tool:edit:"+slug,title:"Edit details"},{id:"askdelete:"+slug,title:"Delete tool"},{id:"nav:tools",title:"← Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("askhide:")||id.startsWith("askshow:")){
+    const action=id.startsWith("askhide:")?"hide":"show",slug=id.slice(8);
+    const result=await requestWhatsAppToolAction(env,to,slug,action),match=result.match(/CONFIRM ([A-F0-9]{8})/);
+    if(!match)return sendWhatsAppButtons(env,to,result,[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppButtons(env,to,"Confirm "+action.toUpperCase()+" for "+slug+"? This changes the public website. The request expires in 5 minutes.",[{id:"confirm:"+match[1],title:"Yes, confirm"},{id:"cancel:"+match[1],title:"Cancel"}]);
+  }
+  if(id.startsWith("confirm:")){
+    const result=await confirmWhatsAppToolAction(env,to,admin,id.slice(8));
+    return sendWhatsAppButtons(env,to,result,[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("cancel:")){
+    await env.DB.prepare("UPDATE whatsapp_tool_action_confirmations SET used_at=? WHERE id=? AND sender_wa_id=? AND used_at IS NULL").bind(now(),id.slice(7),to).run();
+    return sendWhatsAppButtons(env,to,"Cancelled. No website change was made.",[{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:feedback"){
+    const q=await env.DB.prepare("SELECT id,tool_name,rating,status,comment FROM feedback ORDER BY created_at DESC LIMIT 9").all();
+    const rows=(q.results||[]).map(f=>({id:"feedback:"+f.id,title:"#"+f.id+" "+String(f.tool_name||"Tool").slice(0,14),description:f.rating+"/5 · "+f.status+" · "+String(f.comment||"").slice(0,35)}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"💬 Feedback Manager","Select feedback to review.",rows);
+  }
+  if(id.startsWith("feedback:")){
+    const n=Number(id.slice(9)),f=await env.DB.prepare("SELECT id,tool_name,rating,status,comment,reply FROM feedback WHERE id=?").bind(n).first();
+    if(!f)return sendWhatsAppButtons(env,to,"Feedback not found.",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppMenu(env,to,"Feedback #"+n,String(f.tool_name||"Tool")+" · "+f.rating+"/5 · "+f.status+"\\n"+String(f.comment||"(No comment)")+"\\nReply: "+String(f.reply||"(No reply)"),[{id:"feedbackreply:"+n,title:"Reply to visitor"},{id:"feedbackstatus:"+n+":reviewed",title:"Mark reviewed"},{id:"feedbackstatus:"+n+":archived",title:"Archive"},{id:"feedbackstatus:"+n+":new",title:"Mark new"},{id:"askdelete:feedback:"+n,title:"Delete feedback"},{id:"nav:feedback",title:"← Feedback list"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("feedbackreply:")){const n=Number(id.slice(14)),f=await env.DB.prepare("SELECT id FROM feedback WHERE id=?").bind(n).first();if(!f)return sendWhatsAppText(env,to,"Feedback not found.");await saveWhatsAppCmsSession(env,to,"feedback_reply",{id:n});return sendWhatsAppButtons(env,to,"Send your reply for feedback #"+n+". The visitor notification will be attempted.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+  if(id==="flow:cancel"){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return whatsappHomeMenu(env,to,admin);}
+  if(id.startsWith("askdelete:feedback:")){const n=Number(id.slice(19));return sendWhatsAppButtons(env,to,"Permanently delete feedback #"+n+"?",[{id:"delete:feedback:"+n,title:"Confirm delete"},{id:"nav:feedback",title:"Cancel"}]);}
+  if(id.startsWith("delete:feedback:")){const n=Number(id.slice(16)),r=await env.DB.prepare("DELETE FROM feedback WHERE id=?").bind(n).run();return sendWhatsAppButtons(env,to,r.meta?.changes?"Feedback #"+n+" deleted.":"Feedback not found.",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("feedbackstatus:")){
+    const p=id.split(":"),n=Number(p[1]),status=p[2];
+    if(!Number.isSafeInteger(n)||!["new","reviewed","archived"].includes(status))return whatsappHomeMenu(env,to,admin);
+    const r=await env.DB.prepare("UPDATE feedback SET status=? WHERE id=?").bind(status,n).run();
+    return sendWhatsAppButtons(env,to,r.meta?.changes?"Feedback #"+n+" updated to "+status+".":"Feedback not found.",[{id:"nav:feedback",title:"Feedback"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:links"){
+    if(!env.LINK_DB)return sendWhatsAppText(env,to,"Short link database is unavailable.");
+    const q=await env.LINK_DB.prepare("SELECT slug,destination_url,is_active,click_count FROM links ORDER BY created_at DESC LIMIT 7").all();
+    const rows=(q.results||[]).map(l=>({id:"link:"+l.slug,title:(l.is_active?"🟢 ":"⚪ ")+l.slug,description:String(l.destination_url||"").slice(0,45)+" · "+Number(l.click_count||0)+" clicks"}));
+    rows.push({id:"link:create",title:"➕ Create short link",description:"Create a link with guided steps"},{id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"🔗 Short Links","Select a link or create one.",rows);
+  }
+  if(id==="link:create"){if(!env.LINK_DB)return sendWhatsAppText(env,to,"Short link database is unavailable.");await saveWhatsAppCmsSession(env,to,"link_create",{step:"url"});return sendWhatsAppButtons(env,to,"Send the destination URL for your new short link.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("link:edit:")){
+    const slug=id.slice(10),l=await env.LINK_DB.prepare("SELECT slug FROM links WHERE slug=?").bind(slug).first();if(!l)return sendWhatsAppText(env,to,"Short link not found.");
+    await saveWhatsAppCmsSession(env,to,"link_edit",{slug});return sendWhatsAppButtons(env,to,"Send the new destination URL for "+slug+".",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("askdelete:link:")){
+    const slug=id.slice(15);return sendWhatsAppButtons(env,to,"Permanently delete short link "+slug+"?",[{id:"delete:link:"+slug,title:"Confirm delete"},{id:"nav:links",title:"Cancel"}]);
+  }
+  if(id.startsWith("delete:link:")){
+    const slug=id.slice(12),r=await env.LINK_DB.prepare("DELETE FROM links WHERE slug=?").bind(slug).run();if(r.meta?.changes)await env.LINK_DB.prepare("DELETE FROM unlock_attempts WHERE slug=?").bind(slug).run();
+    return sendWhatsAppButtons(env,to,r.meta?.changes?"Short link "+slug+" deleted.":"Short link not found.",[{id:"nav:links",title:"Short links"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id.startsWith("link:")){
+    const slug=id.slice(5),l=await env.LINK_DB.prepare("SELECT slug,destination_url,is_active,click_count FROM links WHERE slug=?").bind(slug).first();if(!l)return sendWhatsAppButtons(env,to,"Link not found.",[{id:"nav:links",title:"Links"},{id:"nav:home",title:"Main menu"}]);
+    return sendWhatsAppButtons(env,to,l.slug+"\n"+l.destination_url+"\nStatus: "+(l.is_active?"Active":"Revoked")+" · Clicks: "+l.click_count,[{id:"linktoggle:"+slug+":"+(l.is_active?"0":"1"),title:l.is_active?"Revoke":"Activate"},{id:"link:edit:"+slug,title:"Edit destination"},{id:"askdelete:link:"+slug,title:"Delete link"}]);
+  }
+  if(id.startsWith("linktoggle:")){
+    const p=id.split(":"),active=p[2]==="1",r=await env.LINK_DB.prepare("UPDATE links SET is_active=? WHERE slug=?").bind(active?1:0,p[1]).run();
+    return sendWhatsAppButtons(env,to,r.meta?.changes?"Link "+p[1]+" is now "+(active?"active":"revoked")+".":"Link not found.",[{id:"nav:links",title:"Links"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:maintenance"){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const site=await env.DB.prepare("SELECT enabled FROM maintenance_rules WHERE scope='site' LIMIT 1").first();
+    const pages=await env.DB.prepare("SELECT id,page_path,enabled FROM maintenance_rules WHERE scope='page' ORDER BY page_path LIMIT 7").all();
+    const rows=[{id:"maint:page:add",title:"➕ Add page rule",description:"Enable maintenance on a public page"}];
+    for(const p of (pages.results||[]))rows.push({id:"maint:page:"+p.id,title:(p.enabled?"🟢 ":"⚪ ")+p.page_path,description:"Select to remove page rule"});
+    rows.push({id:"maint:site:"+((site?.enabled)?0:1),title:site?.enabled?"Disable site maintenance":"Enable site maintenance"},{id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"🛠 Maintenance","Site maintenance: "+(site?.enabled?"ON":"OFF")+".",rows);
+  }
+  if(id==="maint:page:add"){if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");await saveWhatsAppCmsSession(env,to,"maintenance_page",{});return sendWhatsAppButtons(env,to,"Send a public page path such as /about/ or /contact.html.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("maint:page:confirm:")){if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");const n=Number(id.slice(19)),p=await env.DB.prepare("SELECT id,page_path FROM maintenance_rules WHERE id=? AND scope='page'").bind(n).first();if(!p)return sendWhatsAppText(env,to,"Page rule not found.");await env.DB.prepare("DELETE FROM maintenance_rules WHERE id=? AND scope='page'").bind(n).run();return sendWhatsAppButtons(env,to,"Page rule removed for "+p.page_path+".",[{id:"nav:maintenance",title:"Maintenance"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("maint:page:")){if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");const n=Number(id.slice(11)),p=await env.DB.prepare("SELECT id,page_path FROM maintenance_rules WHERE id=? AND scope='page'").bind(n).first();if(!p)return sendWhatsAppText(env,to,"Page rule not found.");return sendWhatsAppButtons(env,to,"Remove page maintenance for "+p.page_path+"?",[{id:"maint:page:confirm:"+n,title:"Confirm remove"},{id:"nav:maintenance",title:"Cancel"}]);}
+  if(id.startsWith("maint:site:")){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const enabled=id.endsWith(":1");
+    await env.DB.prepare("INSERT INTO maintenance_rules (scope,page_path,screen_type,enabled,created_by,created_at,updated_at) VALUES ('site',NULL,'maintenance',?,?,?,?) ON CONFLICT(scope) WHERE scope='site' DO UPDATE SET enabled=excluded.enabled,updated_at=excluded.updated_at").bind(enabled?1:0,admin.id,now(),now()).run();
+    return sendWhatsAppButtons(env,to,"Full-site maintenance is now "+(enabled?"ON":"OFF")+".",[{id:"nav:maintenance",title:"Maintenance"},{id:"nav:home",title:"Main menu"}]);
+  }
+  if(id==="nav:admins"){
+    if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");
+    const q=await env.DB.prepare("SELECT username,role FROM admins ORDER BY username LIMIT 9").all();
+    const rows=(q.results||[]).map(a=>({id:"admin:"+a.username,title:a.username,description:a.role}));
+    rows.push({id:"nav:home",title:"← Main menu"});
+    return sendWhatsAppMenu(env,to,"👥 Admin Accounts","Administrator list.",rows);
+  }
+  if(id.startsWith("admin:remove:confirm:")){if(admin.role!=="owner")return sendWhatsAppText(env,to,"Owner access required.");const username=id.slice(21),target=await env.DB.prepare("SELECT id,role FROM admins WHERE username=?").bind(username).first();if(!target)return sendWhatsAppText(env,to,"Admin not found.");if(Number(target.id)===Number(admin.id))return sendWhatsAppText(env,to,"You cannot remove your own account.");const owners=await env.DB.prepare("SELECT COUNT(*) total FROM admins WHERE role='owner'").first();if(target.role==="owner"&&Number(owners?.total||0)<=1)return sendWhatsAppText(env,to,"At least one owner must remain.");await env.DB.prepare("DELETE FROM admin_sessions WHERE admin_id=?").bind(target.id).run();await env.DB.prepare("DELETE FROM admins WHERE id=?").bind(target.id).run();return sendWhatsAppButtons(env,to,"Admin "+username+" removed. Active sessions revoked.",[{id:"nav:admins",title:"Admin accounts"},{id:"nav:home",title:"Main menu"}]);}
+  if(id.startsWith("admin:remove:")&&!id.startsWith("admin:remove:confirm:")){const username=id.slice(13);return sendWhatsAppButtons(env,to,"Confirm removal of "+username+"? All active sessions will be revoked.",[{id:"admin:remove:confirm:"+username,title:"Confirm remove"},{id:"nav:admins",title:"Cancel"}]);}
+  if(id.startsWith("admin:")){const username=id.slice(6);return sendWhatsAppButtons(env,to,"Admin: "+username+"\nRemove this account and revoke its sessions?",[{id:"admin:remove:"+username,title:"Remove admin"},{id:"nav:admins",title:"← Admin list"},{id:"nav:home",title:"Main menu"}]);}
+  return whatsappHomeMenu(env,to,admin);
+}
+
+async function saveWhatsAppCmsSession(env,sender,flow,payload){const t=now();await env.DB.prepare("INSERT INTO whatsapp_cms_sessions (sender_wa_id,flow,step,payload,created_at,updated_at,expires_at) VALUES (?,?, 'input', ?,?,?,?) ON CONFLICT(sender_wa_id) DO UPDATE SET flow=excluded.flow,payload=excluded.payload,updated_at=excluded.updated_at,expires_at=excluded.expires_at").bind(sender,flow,JSON.stringify(payload),t,t,t+1800).run();}
+async function processWhatsAppCmsText(env,to,admin,value){const r=await env.DB.prepare("SELECT flow,payload,expires_at FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).first();if(!r)return false;if(Number(r.expires_at)<=now()){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppText(env,to,"Form expired. Open the menu and start again.");}const d=JSON.parse(r.payload||"{}"),rawInput=String(value||"").trim(),reply=String(value||"").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g," ").trim().slice(0,1000);if(r.flow==="tool_create"&&d.step==="name"){d.name=rawInput.slice(0,90);await saveWhatsAppCmsSession(env,to,"tool_create",{...d,step:"description"});return sendWhatsAppButtons(env,to,"Name saved. Send a short description (max 240 characters).",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_create"&&d.step==="description"){d.description=rawInput.slice(0,240);await saveWhatsAppCmsSession(env,to,"tool_create",{...d,step:"category"});return sendWhatsAppButtons(env,to,"Description saved. Send the category, e.g. PDF Tools, Images or Utilities.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_create"&&d.step==="category"){d.category=rawInput.slice(0,40);await saveWhatsAppCmsSession(env,to,"tool_create",{...d,step:"html"});return sendWhatsAppButtons(env,to,"Category saved. Now paste the HTML source (max 3,800 characters). Larger files must be uploaded through Admin Studio.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_create"&&d.step==="html"){if(rawInput.length>3800)return sendWhatsAppText(env,to,"HTML is too long. Keep it under 3,800 characters or use Admin Studio for a larger file.");const slug=slugify(d.name);if(!validSlug(slug))return sendWhatsAppText(env,to,"Invalid tool name. Cancel and restart with a simpler name.");const exists=await env.DB.prepare("SELECT id FROM tools WHERE slug=?").bind(slug).first();if(exists)return sendWhatsAppText(env,to,"A tool with that name already exists. Cancel and restart with a different name.");await env.DB.prepare("INSERT INTO tools (slug,name,description,category,icon,html,published,created_by,updated_at,created_at) VALUES (?,?,?,?,?,?,0,?,?,?)").bind(slug,d.name,d.description,d.category||"Utilities","🧰",rawInput,admin.id,now(),now()).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppButtons(env,to,"Draft created: "+d.name+" ["+slug+"]. It is unpublished. Review and publish it from the tool menu.",[{id:"tool:"+slug,title:"View tool"},{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="link_create"&&d.step==="url"){let raw=String(value||"").trim();if(!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw))raw="https://"+raw;const destination=safeLinkDestination(raw);if(!destination)return sendWhatsAppText(env,to,"Invalid URL. Start again from Short Links.");await saveWhatsAppCmsSession(env,to,"link_create",{destination,step:"alias"});return sendWhatsAppButtons(env,to,"Destination saved. Send a custom short code (3-30 letters, numbers, _ or -), or AUTO.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="link_create"&&d.step==="alias"){const alias=String(value||"").trim().toUpperCase()==="AUTO"?"":String(value||"").trim();if(alias&&!/^[A-Za-z0-9_-]{3,30}$/.test(alias))return sendWhatsAppText(env,to,"Invalid code. Send 3-30 letters, numbers, _ or -, or AUTO.");const slug=alias||randomLinkCode(),id=linkB64Url(crypto.getRandomValues(new Uint8Array(16)));try{await env.LINK_DB.prepare("INSERT INTO links (id,slug,destination_url,password_salt,password_hash,created_at,expires_at) VALUES (?,?,?,NULL,NULL,?,NULL)").bind(id,slug,d.destination,now()).run();}catch(e){return sendWhatsAppText(env,to,"That short code is already taken. Start again with another code.");}await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppButtons(env,to,"Short link created: https://toolz-link-api.lakninduk.workers.dev/s/"+slug,[{id:"link:"+slug,title:"View link"},{id:"nav:links",title:"Short links"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_edit"&&d.step==="name"){d.name=rawInput.slice(0,90);await saveWhatsAppCmsSession(env,to,"tool_edit",{...d,step:"description"});return sendWhatsAppButtons(env,to,"Name saved. Send the new description.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_edit"&&d.step==="description"){d.description=rawInput.slice(0,240);await saveWhatsAppCmsSession(env,to,"tool_edit",{...d,step:"category"});return sendWhatsAppButtons(env,to,"Description saved. Send the new category.",[{id:"flow:cancel",title:"Cancel"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="tool_edit"&&d.step==="category"){const res=await env.DB.prepare("UPDATE tools SET name=?,description=?,category=?,updated_at=? WHERE slug=?").bind(d.name,d.description,rawInput.slice(0,40),now(),d.slug).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();if(!res.meta?.changes)return sendWhatsAppText(env,to,"Tool not found.");const p=await env.DB.prepare("SELECT published FROM tools WHERE slug=?").bind(d.slug).first();let msg="Draft updated.";if(p?.published){const t=await env.DB.prepare("SELECT slug,name,description FROM tools WHERE slug=?").bind(d.slug).first();try{await publishToolToGitHub(env,t);msg="Public page and sitemap synchronized.";}catch(e){msg="CMS updated, but GitHub sync failed. Check Worker logs.";}}return sendWhatsAppButtons(env,to,"Tool updated. "+msg,[{id:"tool:"+d.slug,title:"View tool"},{id:"nav:tools",title:"Tools"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="link_edit"){let raw=rawInput;if(!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw))raw="https://"+raw;const dest=safeLinkDestination(raw);if(!dest)return sendWhatsAppText(env,to,"Invalid URL. Send a valid HTTP or HTTPS URL.");const res=await env.LINK_DB.prepare("UPDATE links SET destination_url=? WHERE slug=?").bind(dest,d.slug).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppButtons(env,to,res.meta?.changes?"Destination updated.":"Link not found.",[{id:"link:"+d.slug,title:"View link"},{id:"nav:links",title:"Short links"}]);}
+if(r.flow==="maintenance_page"){const path=normalizePagePath(rawInput);if(!path)return sendWhatsAppText(env,to,"Invalid public path. Use a path such as /about/ or /contact.html.");await env.DB.prepare("INSERT INTO maintenance_rules (scope,page_path,screen_type,enabled,created_by,created_at,updated_at) VALUES ('page',?,'maintenance',1,?,?,?) ON CONFLICT(page_path) WHERE scope='page' DO UPDATE SET screen_type='maintenance',enabled=1,updated_at=excluded.updated_at").bind(path,admin.id,now(),now()).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppButtons(env,to,"Page maintenance enabled for "+path+".",[{id:"nav:maintenance",title:"Maintenance"},{id:"nav:home",title:"Main menu"}]);}
+if(r.flow==="feedback_reply"){const target=await env.DB.prepare("SELECT visitor_hash,tool_slug FROM feedback WHERE id=?").bind(d.id).first();if(!target){await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();return sendWhatsAppText(env,to,"Feedback not found.");}const result=await env.DB.prepare("UPDATE feedback SET reply=?,replied_at=? WHERE id=?").bind(reply,now(),d.id).run();await env.DB.prepare("DELETE FROM whatsapp_cms_sessions WHERE sender_wa_id=?").bind(to).run();if(result.meta?.changes){const sent=await notifyFeedbackVisitor(env,target,reply);return sendWhatsAppButtons(env,to,"Reply saved. Visitor notifications sent: "+Number(sent||0)+".",[{id:"nav:feedback",title:"Feedback list"},{id:"nav:home",title:"Main menu"}]);}}return sendWhatsAppText(env,to,"Could not complete the current form.");}
 async function requestWhatsAppToolAction(env, sender, slug, action) {
   const tool = await env.DB.prepare(
     "SELECT slug,name,published FROM tools WHERE slug=?"
@@ -890,16 +1060,13 @@ async function handleWhatsAppWebhook(request, env, url) {
         const sender = String(message.from || "");
         const messageId = String(message.id || "");
         const body = message.type === "text" ? String(message.text?.body || "").trim() : "";
-        if (
-          sender !== env.WHATSAPP_ALLOWED_WA_ID ||
-          !/^\d{8,20}$/.test(sender) ||
-          !/^wamid\./.test(messageId) ||
-          !body ||
-          body.length > 120
-        ) continue;
-
-        const command = body.replace(/^\//, "").trim().toUpperCase();
-        if (!/^(HELP|STATUS|TOOLS|FEEDBACK|TOOL [A-Z0-9]+(?:-[A-Z0-9]+)*|HIDE [A-Z0-9]+(?:-[A-Z0-9]+)*|SHOW [A-Z0-9]+(?:-[A-Z0-9]+)*|CONFIRM [A-F0-9]{8})$/.test(command)) continue;
+        const selection = message.type === "interactive"
+          ? String(message.interactive?.list_reply?.id || message.interactive?.button_reply?.id || "")
+          : "";
+        if (sender !== env.WHATSAPP_ALLOWED_WA_ID || !/^\d{8,20}$/.test(sender) ||
+            !/^wamid\./.test(messageId) || (!body && !selection) ||
+            body.length > 4000 || selection.length > 256) continue;
+        const command = selection ? "MENU:" + selection : "MENU:HOME";
 
         const recent = await env.DB.prepare(
           "SELECT COUNT(*) AS total FROM whatsapp_webhook_events WHERE sender_wa_id=? AND received_at>?"
@@ -912,8 +1079,7 @@ async function handleWhatsAppWebhook(request, env, url) {
         if (!inserted.meta?.changes) continue;
 
         try {
-          const reply = await whatsappCommandReply(env, command, sender, admin);
-          await sendWhatsAppText(env, sender, reply);
+          if (selection) await whatsappMenuSelection(env, sender, admin, selection); else { const handled=await processWhatsAppCmsText(env,sender,admin,body); if(!handled) await whatsappHomeMenu(env,sender,admin); }
         } catch (error) {
           console.error("WHATSAPP_COMMAND_ERROR:", error?.message || error);
         }

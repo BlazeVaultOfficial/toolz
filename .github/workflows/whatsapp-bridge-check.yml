@@ -8,13 +8,16 @@ on:
       - "admin/schema.sql"
       - "admin/migrations/0005_whatsapp_webhook_events.sql"
       - "admin/migrations/0006_whatsapp_tool_management.sql"
+      - "admin/migrations/0007_whatsapp_cms_sessions.sql"
       - ".github/workflows/whatsapp-bridge-check.yml"
   push:
-    branches: ["feature/whatsapp-tool-management"]
+    branches: ["feature/whatsapp-menu-cms"]
     paths:
       - "cloudflare/admin-api/worker.js"
       - "admin/schema.sql"
       - "admin/migrations/0005_whatsapp_webhook_events.sql"
+      - "admin/migrations/0006_whatsapp_tool_management.sql"
+      - "admin/migrations/0007_whatsapp_cms_sessions.sql"
       - ".github/workflows/whatsapp-bridge-check.yml"
 
 jobs:
@@ -28,4 +31,4 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: node --check --input-type=module < cloudflare/admin-api/worker.js
       - name: Check WhatsApp migrations exist
-        run: test -s admin/migrations/0005_whatsapp_webhook_events.sql && test -s admin/migrations/0006_whatsapp_tool_management.sql
+        run: test -s admin/migrations/0005_whatsapp_webhook_events.sql && test -s admin/migrations/0006_whatsapp_tool_management.sql && test -s admin/migrations/0007_whatsapp_cms_sessions.sql
